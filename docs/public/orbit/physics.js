@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import init from "./vendor/flight.js";
+import { loadField } from "./fields.js";
 
 // Host input and replay cadence. libfpv runs its own fixed substeps inside fpv_step.
 export const DT = 0.01;
@@ -7,11 +8,12 @@ export const zero = Object.freeze([0, 0, 0, 0]);
 
 export async function createPhysics() {
   const wasm = await init();
+  let field;
   const error = wasm._boot();
   if (error) throw Error(wasm.UTF8ToString(error));
 
-  function step(input, arm, angle) {
-    const ptr = wasm._advance(DT, ...input, +arm, +angle) / Float32Array.BYTES_PER_ELEMENT;
+  function step(input, arm) {
+    const ptr = wasm._advance(DT, ...input, +arm) / Float32Array.BYTES_PER_ELEMENT;
     if (!ptr) throw Error(wasm.UTF8ToString(wasm._errorText()));
     // bridge.cpp reuses its buffer. Keep independent copies for instant replay.
     const data = wasm.HEAPF32;
@@ -21,20 +23,26 @@ export async function createPhysics() {
       armed: !!data[ptr + 11],
       crashed: !!data[ptr + 12],
       peak: data[ptr + 13],
+      impacts: data[ptr + 14],
+      acro: !!data[ptr + 15],
     };
   }
   function disarm() {
     // The flight controller must see the arm switch go low between attempts.
-    for (let i = 0; i < 20; i++) step(zero, false, false);
+    for (let i = 0; i < 20; i++) step(zero, false);
   }
   return {
     step,
     disarm,
-    reset(angle = false) {
+    reset(course = "orbit") {
       disarm();
+      if (field !== course) {
+        loadField(wasm, course);
+        field = course;
+      }
       wasm._respawn();
       let frame;
-      for (let i = 0; i < 35; i++) frame = step(zero, false, angle);
+      for (let i = 0; i < 35; i++) frame = step(zero, false);
       return frame;
     },
     reason: () => wasm.UTF8ToString(wasm._reason()),

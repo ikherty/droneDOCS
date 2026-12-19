@@ -2,8 +2,8 @@
 
 Why do you need a drone flight simulator, where can you get one, and how do you choose the most realistic one? Can you download it for free?
 
-::: tip Practice an orbit in your browser
-Open <a href="/orbit/index.html" target="_blank" rel="noopener">Orbit Lab</a> (in Russian) and watch the demo. Try circling the pole using a USB joystick radio or your keyboard. The trainer suggests stick corrections as you fly and lets you replay the attempt.
+::: tip Practice four maneuvers in Acro mode
+Open <a href="/orbit/index.html" target="_blank" rel="noopener">Orbit Lab</a> (in Russian) to practice an orbit, roll, Split-S or powerloop with a USB joystick radio or your keyboard. Press M to pick a maneuver, D to watch a demo and L for half speed. The trainer suggests stick corrections as you fly and lets you replay the attempt with a score breakdown.
 :::
 
 ## Why Do You Need a Simulator?

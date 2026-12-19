@@ -3,7 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPhysics, DT, zero } from "../docs/public/orbit/physics.js";
-import { demo, Coach, cue, metrics } from "../docs/public/orbit/trainer.js";
+import { demo } from "../docs/public/orbit/acro-pilot.js";
+import { Coach, cue, metrics } from "../docs/public/orbit/trainer.js";
 import { normalize, validProfile } from "../docs/public/orbit/radio.js";
 import { findCorrection, telemetry } from "../docs/public/orbit/replay.js";
 
@@ -66,16 +67,16 @@ test("USB mappings accept inverted asymmetric travel and reject invalid stored p
 test("real Betaflight refuses high throttle, arms after reset and responds to Acro inputs", async () => {
   const sim = await createPhysics();
   sim.reset();
-  for (let i = 0; i < 100; i++) assert.equal(sim.step([0, 0, 0.7, 0], true, false).armed, false);
+  for (let i = 0; i < 100; i++) assert.equal(sim.step([0, 0, 0.7, 0], true).armed, false);
   assert.match(sim.reason(), /THROTTLE/);
   for (const axis of [0, 1, 3]) {
     const initial = sim.reset();
     assert.ok(initial.pose[1] < 0.1 && !initial.armed);
-    let frame = sim.step(zero, true, false);
+    let frame = sim.step(zero, true);
     for (let i = 0; i < 90; i++) {
       const input = [0, 0, 0.25, 0];
       if (i >= 50) input[axis] = 0.17;
-      frame = sim.step(input, true, false);
+      frame = sim.step(input, true);
     }
     assert.ok(frame.armed && !frame.crashed && frame.pose[1] > 1);
     assert.ok(initial.pose[1] < 0.1, "replay frames must own their pose");
@@ -84,17 +85,19 @@ test("real Betaflight refuses high throttle, arms after reset and responds to Ac
     if (axis === 3) assert.ok(metrics(frame).dx < -0.5);
   }
   sim.disarm();
-  assert.equal(sim.step(zero, false, false).armed, false);
+  assert.equal(sim.step(zero, false).armed, false);
 });
 
 test("demo flies two scored laps through the shipped Wasm module and exports the flight", async () => {
   const sim = await createPhysics();
   const coach = new Coach(),
     samples = [];
-  let f = sim.reset(true);
+  let f = sim.reset();
+  assert.ok(f.acro);
   for (let i = 1; i <= 2400 && coach.laps < 2; i++) {
-    const input = demo(f, i * DT);
-    f = sim.step(input, true, true);
+    const input = demo("orbit", f, i * DT);
+    f = sim.step(input, true);
+    assert.ok(f.acro);
     assert.ok(f.armed && !f.crashed);
     const m = metrics(f);
     coach.update(m, DT);

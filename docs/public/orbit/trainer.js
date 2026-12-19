@@ -1,48 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 export const clamp = (v, min = -1, max = 1) => Math.min(max, Math.max(min, v));
 const deg = 180 / Math.PI;
+export function axes(pose) {
+  const [, , , i, j, k, w] = pose;
+  const forward = [-2 * (i * k + j * w), -2 * (j * k - i * w), 2 * (i * i + j * j) - 1];
+  const up = [2 * (i * j - k * w), 1 - 2 * (i * i + k * k), 2 * (j * k + i * w)];
+  const right = [1 - 2 * (j * j + k * k), 2 * (i * j + k * w), 2 * (i * k - j * w)];
+  return { forward, up, right };
+}
 export function metrics({ pose: f, peak }, tilt = 18) {
-  const [x, h, z, i, j, k, w, vx, vy, vz] = f;
+  const [x, h, z, , , , , vx, vy, vz] = f;
   const r = Math.hypot(x, z + 5),
     nx = x / Math.max(0.001, r),
     nz = (z + 5) / Math.max(0.001, r);
   const speed = vx * nz - vz * nx,
     dr = vx * nx + vz * nz;
-  // Body axes in the Y-up world. Express the beacon in camera space.
-  const forward = [-2 * (i * k + j * w), -2 * (j * k - i * w), 2 * (i * i + j * j) - 1];
-  const up = [2 * (i * j - k * w), 1 - 2 * (i * i + k * k), 2 * (j * k + i * w)];
-  const right = [1 - 2 * (j * j + k * k), 2 * (i * j + k * w), 2 * (i * k - j * w)];
+  const { forward, up, right } = axes(f);
   const dot = (a) => -x * a[0] + (2 - h) * a[1] - (z + 5) * a[2];
   const a = tilt / deg,
     y = dot(up) * Math.cos(a) - dot(forward) * Math.sin(a),
     dx = dot(right);
   const aim = Math.atan2(Math.hypot(dx, y), dot(forward) * Math.cos(a) + dot(up) * Math.sin(a)) * deg;
-  return { h, r, nx, nz, speed, dr, vx, vy, vz, aim, y, dx, forward, up, peak };
-}
-
-// Virtual radio, Angle mode only. No direct writes to the pose or motor state.
-export function demo(f, t) {
-  if (t < 0.5) return [0, 0, 0, 0];
-  const { h, r, nx, nz, speed, vx, vy, vz, forward, up } = metrics(f);
-  const target = 4 * clamp((t - 3.5) / 3, 0, 1);
-  const length = Math.max(2, r);
-  const radial = -((speed * speed) / length + (r - 5) * 3.2);
-  const ax = nx * radial + 2.6 * (nz * 1.196 * target - vx);
-  const az = nz * radial + 2.6 * (-nx * 1.196 * target - vz);
-  const yaw = Math.atan2(-forward[0], -forward[2]);
-  const err = Math.atan2(nx, nz) - yaw;
-  const rate = -deg * (speed / length + 4 * Math.sin(err));
-  const angle = (v) => clamp(inverse(deg * Math.atan2(v, 9.81), 6, 54), -0.72, 0.72);
-  const gas = clamp(0.218 + 0.093 * (2 - h) - 0.064 * vy + 0.105 * (1 - up[1]), 0.06, 0.55);
-  return [
-    angle(ax * Math.cos(yaw) - az * Math.sin(yaw)),
-    angle(-ax * Math.sin(yaw) - az * Math.cos(yaw)),
-    gas,
-    clamp(inverse(rate, 90, 520), -0.45, 0.45),
-  ];
-}
-function inverse(v, b, c) {
-  return (Math.sign(v) * (Math.sqrt(b * b + 4 * c * Math.abs(v)) - b)) / (2 * c);
+  return { h, r, nx, nz, speed, dr, vx, vy, vz, aim, y, dx, forward, up, right, peak };
 }
 
 export function cue({ h, r, speed, vy, dr, aim, y, dx, up, peak }) {

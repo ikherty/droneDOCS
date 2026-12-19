@@ -197,7 +197,7 @@ h1 {
 .count,
 .points,
 .power,
-.stats div span {
+.stats div span:not(.statName) {
   color: var(--muted);
 }
 #laps,
@@ -234,7 +234,7 @@ h1 {
   margin-left: auto;
   color: white;
 }
-.stats div span {
+.stats div span:not(.statName) {
   font-size: 12px;
   min-width: 36px;
 }
@@ -292,7 +292,18 @@ h1 {
   background: #425761;
 }
 #mode {
-  min-width: 85px;
+  color: var(--cyan);
+  font: 600 13px var(--mono);
+  padding-inline: 8px 5px;
+}
+#pace {
+  min-width: 43px;
+  padding: 0 6px;
+  font: 600 13px var(--mono);
+}
+#pace[aria-pressed="true"] {
+  color: var(--lime);
+  background: #d4fc5512;
 }
 #audio[aria-pressed="false"] .on,
 #audio[aria-pressed="true"] .off,
@@ -434,13 +445,8 @@ h1 {
 #sim[data-phase="replay"] #hint {
   font-size: 12px;
 }
-#sim:not([data-phase="idle"]) :is(#help, #pad:not(.connected), #mode kbd, .camera label) {
+#sim:not([data-phase="idle"]) :is(#help, #pad:not(.connected), .camera label) {
   display: none;
-}
-#sim:not([data-phase="idle"]) #mode {
-  min-width: 0;
-  opacity: 0.9;
-  color: var(--cyan);
 }
 #sim[data-phase="flight"] #hint {
   min-width: min(23vw, 245px);
@@ -467,7 +473,7 @@ h1 {
 /* Leave just one small exit control in the unobstructed view. */
 #sim.clean > :not(canvas, .controls, #cross),
 .clean .camera,
-.clean .tools button:not(#hud) {
+.clean .tools > :not(#hud) {
   display: none;
 }
 .clean .tools {
@@ -547,6 +553,153 @@ progress {
   align-items: center;
 }
 
+@media (min-width: 800px) {
+  #guide {
+    width: min(900px, 94%);
+    font-size: 14px;
+  }
+  .guide-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+  }
+  .guide-body dl {
+    border-left: 1px solid var(--border);
+    padding-left: 22px;
+    align-self: start;
+    grid-template-columns: 82px auto;
+  }
+}
+@media (max-height: 350px) and (min-width: 560px) {
+  #lessons small {
+    display: none;
+  }
+  #lessons h2 {
+    font-size: 21px;
+  }
+}
+#lessons {
+  width: min(580px, 94%);
+}
+#lessonCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+#lessonCards button {
+  position: relative;
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  border-radius: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  padding: 14px 16px 16px;
+  gap: 3px;
+}
+#lessonCards button[aria-pressed="true"] {
+  background: #263c35;
+  border-color: var(--lime);
+}
+#lessonCards button[aria-pressed="true"] strong {
+  color: var(--lime);
+}
+#lessonCards button:hover {
+  background: #314853;
+}
+#lessonCards strong {
+  font-size: 18px;
+}
+#lessonCards span,
+#lessons p {
+  font: 400 13px/1.4 system-ui;
+  color: #bfd1da;
+}
+#lessonCards kbd {
+  display: block;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--muted);
+}
+#lessonCards svg {
+  width: 100%;
+  height: 76px;
+  color: var(--cyan);
+  margin: 3px 0 6px;
+}
+#lessonCards .wing,
+#lessonCards .mark,
+#lessonCards .arrow {
+  stroke: var(--lime);
+  stroke-width: 3;
+}
+#lessonCards .pylon,
+#lessonCards .gate {
+  stroke: #ff793c;
+  stroke-width: 5;
+}
+#lessonCards .mark {
+  stroke-width: 5;
+}
+#lessonCards .hub {
+  stroke: var(--bg);
+  fill: #ff793c;
+}
+#lessons p {
+  margin: 18px 0 0;
+}
+#steps {
+  padding-left: 22px;
+}
+#steps li {
+  padding-left: 4px;
+  margin-bottom: 8px;
+}
+#steps li::marker {
+  color: var(--lime);
+  font-weight: 700;
+}
+@media (max-width: 480px), (max-height: 540px) {
+  #lessons {
+    padding: 15px;
+  }
+  #lessonCards {
+    gap: 7px;
+    margin-top: 8px;
+  }
+  #lessonCards button {
+    padding: 8px 10px 11px;
+  }
+  #lessonCards strong {
+    font-size: 16px;
+  }
+  #lessonCards span {
+    font-size: 12px;
+  }
+  #lessonCards kbd {
+    top: 6px;
+    left: 6px;
+    font-size: 9px;
+    padding: 1px 3px;
+  }
+  #lessonCards svg {
+    height: 51px;
+  }
+  #lessons p {
+    margin-top: 10px;
+  }
+}
+@media (max-height: 430px) and (min-width: 560px) {
+  #lessons {
+    width: min(750px, 96%);
+  }
+  #lessonCards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 @media (max-width: 1100px) {
   .dock kbd {
     display: none;
@@ -598,7 +751,7 @@ progress {
   .stats strong {
     font-size: 13px;
   }
-  .stats div span {
+  .stats div span:not(.statName) {
     font-size: 11px;
     min-width: 30px;
   }
@@ -620,7 +773,8 @@ progress {
     height: 32px;
   }
   #mode {
-    min-width: 52px;
+    font-size: 12px;
+    padding-inline: 6px 3px;
   }
   .camera {
     width: 132px;
@@ -667,7 +821,7 @@ progress {
   .stats strong {
     font-size: 12px;
   }
-  .stats div span {
+  .stats div span:not(.statName) {
     min-width: 27px;
     font-size: 10px;
   }
@@ -710,8 +864,12 @@ progress {
   #padLabel {
     display: none;
   }
-  #mode {
-    min-width: 42px;
+  #pace {
+    min-width: 35px;
+    font-size: 12px;
+  }
+  #choose svg {
+    display: none;
   }
   .tools button {
     padding: 0 6px;
@@ -732,6 +890,17 @@ progress {
   }
   .dock:has(#hint:not(:empty)) #demo {
     display: none;
+  }
+  #sim[data-phase="idle"] #hint:not(:empty) {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 130px);
+    background: var(--glass);
+    padding: 6px 8px;
+    border-radius: 8px;
   }
   dialog {
     padding: 18px;

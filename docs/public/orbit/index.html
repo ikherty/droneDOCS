@@ -25,33 +25,34 @@
           <span class="system"><b id="led"></b><span id="status">Загрузка</span></span>
         </div>
         <div class="exercise">
-          <h1>Орбита</h1>
-          <span class="count"><b id="laps">0.00</b> / 2 <span>круга</span></span>
+          <h1 id="title">Орбита</h1>
+          <span class="count"><b id="laps">0.00</b><span id="lapGoal"> / 2 круга</span></span>
         </div>
         <div class="track"><div id="progress"></div></div>
         <div class="stats">
           <div>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V4m-5 5 5-5 5 5M4 20h16" /></svg>Высота
-            <strong id="height">0.0</strong><span> / 2 м</span>
+            <strong id="height">0.0</strong><span id="altGoal"> / 2 м</span>
           </div>
           <div>
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="9" />
               <path d="m12 12 6.4-6.4" />
               <circle cx="12" cy="12" r="1" /></svg
-            >Радиус <strong id="radius">5.0</strong><span> / 5 м</span>
+            ><span class="statName" id="turnLabel">Радиус</span><strong id="radius">5.0</strong
+            ><span id="turnGoal"> / 5 м</span>
           </div>
           <div>
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M3.3 18a10 10 0 1 1 17.4 0M12 14l5-6" />
               <circle cx="12" cy="14" r="1.5" /></svg
-            >Скорость <strong id="speed">0.0</strong><span> / 4 м/с</span>
+            >Скорость <strong id="speed">0.0</strong><span id="speedGoal"> / 4 м/с</span>
           </div>
           <div>
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="7" />
               <path d="M2 12h5m10 0h5M12 2v5m0 10v5" /></svg
-            >Цель <strong id="aim">0°</strong>
+            ><span class="statName" id="aimLabel">Цель</span> <strong id="aim">0°</strong>
           </div>
           <div>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 18 7-6 7 6m-14-7 7-6 7 6" /></svg>Газ
@@ -76,7 +77,10 @@
               <path d="M8 9v4m-2-2h4m5 1h.1m2-2h.1" /></svg
             ><span id="padLabel">Пульт USB</span>
           </button>
-          <button id="mode" title="Переключить Acro и Angle (F)"><span id="modeLabel">Acro</span><kbd>F</kbd></button>
+          <span id="mode" title="Betaflight · без самовыравнивания">Acro</span
+          ><button id="pace" aria-label="Замедлить полёт вдвое" title="Замедление вдвое (L)" aria-pressed="false">
+            1×
+          </button>
           <button id="audio" aria-pressed="false" title="Включить звук" aria-label="Звук">
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M11 4 6 9H3v6h3l5 5Z" />
@@ -134,6 +138,14 @@
       </section>
       <div class="dock glass">
         <div id="hint" role="status">Запускаем симулятор…</div>
+        <button id="choose" title="Выбрать трюк (M)" aria-haspopup="dialog" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" /></svg
+          >Трюки <kbd>M</kbd>
+        </button>
         <button id="fly" class="primary" disabled>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor" /></svg
           ><span id="flyLabel">Начать полёт</span><kbd>Space</kbd>
@@ -155,49 +167,100 @@
         </button>
       </div>
     </main>
+    <dialog id="lessons" aria-labelledby="lessonsTitle">
+      <button class="close" aria-label="Закрыть">×</button>
+      <small>ORBIT LAB &nbsp; / &nbsp; ACRO</small>
+      <h2 id="lessonsTitle">Выбери трюк</h2>
+      <div id="lessonCards">
+        <button data-course="orbit">
+          <svg viewBox="0 0 160 76" aria-hidden="true">
+            <ellipse cx="80" cy="40" rx="50" ry="19" stroke-dasharray="5 4" />
+            <path class="pylon" d="M80 44V14" />
+            <path class="mark" d="M80 33v-6" />
+            <path class="arrow" d="m99 52 11 3-8 8" />
+          </svg>
+        </button>
+        <button data-course="roll">
+          <svg viewBox="0 0 160 76" aria-hidden="true">
+            <path stroke-dasharray="4 4" d="M94 61A27 27 0 1 1 104 50" />
+            <path class="arrow" d="m99 41 5 10 10-5" />
+            <path class="wing" d="M57 44l46-12M65 36l4 14m22-22 4 14" />
+            <circle class="hub" cx="80" cy="38" r="5" />
+          </svg>
+        </button>
+        <button data-course="split">
+          <svg viewBox="0 0 160 76" aria-hidden="true">
+            <path stroke-dasharray="5 4" d="M23 15h70c41 0 41 46 0 46H43" />
+            <path class="arrow" d="m51 54-10 7 10 7" />
+            <path class="wing" d="M64 16h26m-23 0v7m20-7v7" />
+            <circle class="hub" cx="77" cy="16" r="5" />
+          </svg>
+        </button>
+        <button data-course="powerloop">
+          <svg viewBox="0 0 160 76" aria-hidden="true">
+            <path class="gate" d="M66 70V34h28v36" />
+            <path stroke-dasharray="5 4" d="M20 56h81c49 0 47-46-17-46-54 0-67 46-31 46h82" />
+            <path class="arrow" d="m88 4-9 6 9 6m39 33 10 7-10 7" />
+          </svg>
+        </button>
+      </div>
+      <p>1–4 — выбор трюка до старта, D — демо, H — инструкция.</p>
+    </dialog>
     <dialog id="guide" aria-labelledby="guideTitle">
       <button class="close" aria-label="Закрыть">×</button>
-      <small>ORBIT LAB &nbsp; / &nbsp; 01</small>
-      <h2 id="guideTitle">Как летать по орбите</h2>
-      <p>
-        Поднимись на 2 м, смещайся вправо и разворачивай нос влево. Держи яркую полосу в центре кадра два круга. Цель —
-        радиус 5 м и скорость 4 м/с.
-      </p>
-      <p>
-        Для клавиатуры начни с Angle. В Acro стик задаёт скорость вращения, в Angle — наклон по крену и тангажу. После
-        отпускания клавиш газ сохраняется.
-      </p>
-      <dl>
-        <dt>Space</dt>
-        <dd>Запуск при нулевом газе / стоп</dd>
-        <dt>W S</dt>
-        <dd>Газ выше / ниже · Shift для точности</dd>
-        <dt>Q E</dt>
-        <dd>Поворот влево / вправо</dd>
-        <dt>↑ ↓ ← →</dt>
-        <dd>Тангаж и крен</dd>
-        <dt>F · [ ]</dt>
-        <dd>Режим · наклон камеры до взлёта</dd>
-        <dt>J</dt>
-        <dd>Настроить пульт</dd>
-        <dt>C · G</dt>
-        <dd>Камера · подсказки</dd>
-        <dt>U</dt>
-        <dd>Скрыть или вернуть интерфейс</dd>
-        <dt>R · D</dt>
-        <dd>Сброс · демонстрация</dd>
-        <dt>P · B</dt>
-        <dd>Повтор · переход к ошибке после полёта</dd>
-      </dl>
-      <p>
-        Бирюзовое кольцо показывает цель, оранжевая линия — твой путь. Если уйти по высоте больше чем на 1,5 м или по
-        радиусу больше чем на 2 м, отсчёт кругов начнётся заново. Полёт назад вычитается.
-      </p>
-      <p>
-        Попытка длится до пяти минут. При потере фокуса ручной полёт завершается. Пульт подключается перед стартом,
-        калибровка хранится в браузере.
-      </p>
-      <a href="source/index.html" target="_blank" rel="noopener">libfpv, Betaflight и исходный код ↗</a>
+      <small>ORBIT LAB &nbsp; / &nbsp; ACRO</small>
+      <h2 id="guideTitle"></h2>
+      <div class="guide-body">
+        <div>
+          <ol id="steps"></ol>
+          <p>
+            Стики крена и тангажа задают скорость вращения. Когда вернёшь их в центр, коптер сохранит наклон. На
+            клавиатуре газ после отпускания клавиш сохраняется.
+          </p>
+
+          <p>
+            Бирюзовая линия показывает ориентир, оранжевая — твой путь. В демо виртуальный пилот управляет стиками в том
+            же режиме Acro.
+          </p>
+          <p>
+            Попытка длится до пяти минут. При потере фокуса ручной полёт завершается. Пульт подключается перед стартом,
+            калибровка хранится в браузере.
+          </p>
+          <a href="source/index.html" target="_blank" rel="noopener">libfpv, Betaflight и исходный код ↗</a>
+        </div>
+        <dl>
+          <dt>M · 1–4</dt>
+          <dd>Меню трюков · выбор перед стартом</dd>
+          <dt>L</dt>
+          <dd>Скорость симуляции 1× или 0,5×</dd>
+          <dt>Space</dt>
+          <dd>Запуск при нулевом газе / стоп</dd>
+          <dt>W S</dt>
+          <dd>Газ выше / ниже</dd>
+          <dt>Q E</dt>
+          <dd>Поворот влево / вправо</dd>
+          <dt>↑ · ↓</dt>
+          <dd>Pitch от себя · на себя</dd>
+          <dt>← · →</dt>
+          <dd>Roll влево · вправо</dd>
+          <dt>Shift</dt>
+          <dd>Малые отклонения и точный газ</dd>
+          <dt>X · Z</dt>
+          <dd>Сброс · импульс газа, пока держишь</dd>
+          <dt>[ ]</dt>
+          <dd>Наклон камеры до взлёта</dd>
+          <dt>J</dt>
+          <dd>Настроить пульт</dd>
+          <dt>C · G</dt>
+          <dd>Камера · подсказки</dd>
+          <dt>U</dt>
+          <dd>Скрыть или вернуть интерфейс</dd>
+          <dt>R · D</dt>
+          <dd>Сброс · демонстрация</dd>
+          <dt>P · B</dt>
+          <dd>Повтор · переход к ключевому моменту</dd>
+        </dl>
+      </div>
     </dialog>
     <dialog id="radio" aria-labelledby="radioTitle">
       <button class="close" aria-label="Закрыть">×</button>

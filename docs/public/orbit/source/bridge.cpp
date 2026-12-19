@@ -3,7 +3,7 @@
 #include <libfpv.h>
 
 #include <algorithm>
-#include <cmath>
+#include <vector>
 
 #define WEB extern "C" EMSCRIPTEN_KEEPALIVE
 
@@ -11,38 +11,33 @@ namespace {
 fpv_drone *drone;
 fpv_frame frame;
 // Packed for one copy out of the Wasm heap per sample. See physics.js.
-float state[14];
+float state[16];
 float audio[4096];
 
-fpv_result loadField() {
-    // Ground and the same 32-sided beacon as in scene.js. Y is up.
-    constexpr unsigned sides = 32;
-    constexpr unsigned cap = 4 + 2 * sides;
-    float xyz[(cap + 1) * 3] = {-200, 0, -200, 200, 0, -200, 200, 0, 200, -200, 0, 200};
-    uint32_t indices[6 + sides * 9] = {0, 2, 1, 0, 3, 2};
-    xyz[cap * 3 + 1] = 4;
-    xyz[cap * 3 + 2] = -5;
+// JS supplies the same non-indexed triangles as the course renderer, in metres.
+std::vector<float> obstacle;
 
-    for (unsigned i = 0; i < sides; ++i) {
-        const float a = i * 6.28318530718f / sides;
-        const unsigned u = 4 + 2 * i, v = 4 + 2 * ((i + 1) % sides);
-        for (unsigned j = 0; j < 2; ++j) {
-            float *p = xyz + (u + j) * 3;
-            p[0] = 0.28f * std::sin(a);
-            p[1] = j * 4;
-            p[2] = -5 + 0.28f * std::cos(a);
-        }
-        const uint32_t face[] = {u, v, u + 1, u + 1, v, v + 1, cap, u + 1, v + 1};
-        std::copy_n(face, 9, indices + 6 + 9 * i);
-    }
-    fpv_mesh mesh{};
-    mesh.positions = xyz;
-    mesh.vertex_count = cap + 1;
-    mesh.indices = indices;
-    mesh.triangle_count = 2 + sides * 3;
-    return fpv_static_surfaces_load(&mesh, 1);
+fpv_result loadField() {
+    const float ground[] = {-200, 0, -200, 200, 0, -200, 200, 0, 200, -200, 0, 200};
+    const uint32_t indices[] = {0, 2, 1, 0, 3, 2};
+    fpv_mesh mesh[2]{};
+    mesh[0].positions = ground;
+    mesh[0].vertex_count = 4;
+    mesh[0].indices = indices;
+    mesh[0].triangle_count = 2;
+    mesh[1].positions = obstacle.data();
+    mesh[1].vertex_count = obstacle.size() / 3;
+    mesh[1].triangle_count = obstacle.size() / 9;
+    return fpv_static_surfaces_load(mesh, obstacle.empty() ? 1 : 2);
 }
 } // namespace
+
+WEB float *obstacleBuffer(unsigned triangles) {
+    obstacle.resize(9 * triangles);
+    return obstacle.data();
+}
+
+WEB int applyField() { return loadField(); }
 
 WEB const char *boot() {
     fpv_global_config cfg;
@@ -68,9 +63,9 @@ WEB void respawn() {
     fpv_drone_reset(drone, p, q);
 }
 
-WEB float *advance(float dt, float roll, float pitch, float gas, float yaw, int arm, int angle) {
-    // AETR and six auxiliary switches. All channels use the range [-1, 1].
-    const float ch[] = {roll, pitch, gas * 2 - 1, yaw, arm ? 1.f : -1.f, angle ? 1.f : -1.f, -1, -1, 1, -1};
+WEB float *advance(float dt, float roll, float pitch, float gas, float yaw, int arm) {
+    // AETR and six auxiliaries. AUX2 stays low for Acro, AUX5 enables Air Mode.
+    const float ch[] = {roll, pitch, gas * 2 - 1, yaw, arm ? 1.f : -1.f, -1, -1, -1, 1, -1};
     fpv_input_set_channels(ch, 10);
     if (fpv_step(dt) != FPV_OK || fpv_drone_tick(drone, dt, &frame) != FPV_OK) return nullptr;
 
@@ -82,6 +77,8 @@ WEB float *advance(float dt, float roll, float pitch, float gas, float yaw, int 
     state[12] = (frame.flags & FPV_DRONE_CRASHED) != 0;
     state[13] = 0;
     for (const auto &motor : frame.motors) state[13] = std::max(state[13], motor.command);
+    state[14] = frame.impact_count;
+    state[15] = (frame.flags & (FPV_DRONE_MODE_ANGLE | FPV_DRONE_MODE_HORIZON)) == 0;
     return state;
 }
 
