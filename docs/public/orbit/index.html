@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e171c" />
+    <title>Orbit Lab — тренажёр FPV · droneDocs</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <svg width="37" height="37" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="2.6">
+          <ellipse cx="21" cy="21" rx="20" ry="10" transform="rotate(-35 21 21)" />
+          <circle cx="21" cy="21" r="4" fill="currentColor" stroke="none" />
+          <circle cx="35" cy="9" r="4.3" fill="currentColor" stroke="#0e171c" stroke-width="2" /></svg
+        >ORBIT<span>LAB</span>
+      </div>
+      <div class="system">
+        <b id="led"></b> <span id="status">Загрузка</span> <em></em> Betaflight <span id="battery"></span>
+      </div>
+      <nav>
+        <button id="pad">Пульт USB</button
+        ><button id="help" aria-label="Управление и справка" title="Управление и справка (H)">?</button
+        ><button id="full" title="На весь экран" aria-label="На весь экран">⛶</button>
+      </nav>
+    </header>
+    <main>
+      <canvas id="scene" aria-label="Полётная площадка"></canvas>
+      <div id="progress"></div>
+      <section class="task">
+        <small>01 &nbsp; / &nbsp; УПРАЖНЕНИЕ</small>
+        <h1>Орбита</h1>
+        <div class="count"><span id="laps">0.00</span> / 2 круга</div>
+      </section>
+      <div class="right">
+        <button id="view"><span id="viewLabel">Обзор</span> <kbd>C</kbd></button
+        ><button id="guides" aria-pressed="true">Траектория <kbd>G</kbd></button>
+      </div>
+      <div id="cross" hidden>+</div>
+      <section class="sticks left">
+        <div><i></i></div>
+        <small>YAW / ГАЗ</small>
+      </section>
+      <section class="sticks end">
+        <div><i></i></div>
+        <small>ROLL / PITCH</small>
+      </section>
+      <div id="hint" role="status">Запускаем симулятор…</div>
+      <div class="buttons">
+        <button id="fly" class="primary" disabled><span id="flyLabel">Начать полёт</span> <kbd>Space</kbd></button>
+        <button id="demo" disabled>▷ Демо <kbd>D</kbd></button>
+        <button id="pause" hidden>Пауза</button>
+        <div id="scrub" hidden>
+          <label
+            ><input id="seek" aria-label="Время повтора" type="range" min="1" value="1" /><output id="clock"></output
+          ></label>
+        </div>
+        <button id="reset" title="Вернуться на старт">Сброс <kbd>R</kbd></button>
+      </div>
+    </main>
+    <footer>
+      <div class="tools">
+        <button id="mode"><span id="modeLabel">Acro</span> <kbd>F</kbd></button
+        ><label>Камера <input type="range" min="0" max="55" value="18" id="tilt" /><span id="degrees">18°</span></label>
+      </div>
+      <section class="stats">
+        <div><small>ВЫСОТА</small><strong id="height">0.0</strong> / 2 м</div>
+        <div><small>РАДИУС</small><strong id="radius">5.0</strong> / 5 м</div>
+        <div><small>СКОРОСТЬ</small><strong id="speed">0.0</strong> / 4 м/с</div>
+        <div><small>ЦЕЛЬ</small><strong id="aim">0°</strong></div>
+        <div><small>ГАЗ</small><strong id="throttle">0%</strong></div>
+        <div><small>БАЛЛЫ</small><strong id="score">—</strong> / 100</div>
+      </section>
+      <button id="audio" aria-pressed="false">Звук выкл.</button>
+    </footer>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <button class="close" aria-label="Закрыть">×</button>
+      <small>ORBIT LAB &nbsp; / &nbsp; 01</small>
+      <h2 id="guideTitle">Как летать по орбите</h2>
+      <p>
+        Поднимись на 2 м, смещайся вправо и разворачивай нос влево. Держи яркую полосу в центре кадра два круга. Цель —
+        радиус 5 м и скорость 4 м/с.
+      </p>
+      <p>
+        Для клавиатуры начни с Angle. В Acro стик задаёт скорость вращения, в Angle — наклон по крену и тангажу. После
+        отпускания клавиш газ сохраняется.
+      </p>
+      <dl>
+        <dt>Space</dt>
+        <dd>Запуск при нулевом газе / стоп</dd>
+        <dt>W S</dt>
+        <dd>Газ выше / ниже · Shift для точности</dd>
+        <dt>Q E</dt>
+        <dd>Поворот влево / вправо</dd>
+        <dt>↑ ↓ ← →</dt>
+        <dd>Тангаж и крен</dd>
+        <dt>F · [ ]</dt>
+        <dd>Режим · наклон камеры до взлёта</dd>
+        <dt>J</dt>
+        <dd>Настроить пульт</dd>
+        <dt>C · G</dt>
+        <dd>Камера · подсказки</dd>
+        <dt>R · D</dt>
+        <dd>Сброс · демонстрация</dd>
+        <dt>P · B</dt>
+        <dd>Повтор · переход к ошибке после полёта</dd>
+      </dl>
+      <p>
+        Бирюзовое кольцо показывает цель, оранжевая линия — твой путь. Если уйти по высоте больше чем на 1,5 м или по
+        радиусу больше чем на 2 м, отсчёт кругов начнётся заново. Полёт назад вычитается.
+      </p>
+      <p>
+        Попытка длится до пяти минут. При потере фокуса ручной полёт завершается. Пульт подключается перед стартом,
+        калибровка хранится в браузере.
+      </p>
+      <a href="source/index.html" target="_blank" rel="noopener">libfpv, Betaflight и исходный код ↗</a>
+    </dialog>
+    <dialog id="radio" aria-labelledby="radioTitle">
+      <button class="close" aria-label="Закрыть">×</button>
+      <small>АППАРАТУРА &nbsp; / &nbsp; MODE 2</small>
+      <h2 id="radioTitle">Подключение по USB</h2>
+      <p>
+        Выбери на пульте USB Joystick и пошевели стиками. Если пульт не виден, нажми кнопку на нём и проверь разрешения
+        браузера.
+      </p>
+      <select id="device" aria-label="Устройство"></select>
+      <div id="axes"></div>
+      <p id="prompt"></p>
+      <p id="warning" role="status"></p>
+      <div class="actions">
+        <button id="calibrate">Калибровать</button><button class="primary" id="use">Выбрать пульт</button
+        ><button id="keyboard">Клавиатура</button>
+      </div>
+    </dialog>
+    <dialog id="summary" aria-labelledby="points">
+      <small id="result"></small>
+      <h2 id="points"></h2>
+      <div id="breakdown"></div>
+      <p id="advice"></p>
+      <div class="actions">
+        <button id="again" class="primary">Ещё раз</button><button id="replay">Повтор</button
+        ><button id="focus">К ошибке</button><button id="export" title="Скачать телеметрию попытки">CSV ↓</button>
+      </div>
+    </dialog>
+    <noscript>Для симулятора нужен JavaScript и WebAssembly.</noscript>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

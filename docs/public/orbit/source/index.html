@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orbit Lab · Исходный код и лицензии</title>
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+      body {
+        display: block;
+        max-width: 740px;
+        height: auto;
+        margin: 4vh auto;
+        padding: 0 20px 2em;
+      }
+      h2 {
+        font-size: 22px;
+        margin-top: 1.6em;
+      }
+      li {
+        margin-bottom: 8px;
+      }
+      pre {
+        overflow: auto;
+        padding: 16px;
+        background: #1a2931;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="../index.html">← В тренажёр</a>
+    <h1>Orbit Lab</h1>
+    <p>
+      Тренажёр распространяется по <a href="../vendor/GPL-3.0.txt">GNU GPL версии 3</a> или любой более поздней версии,
+      без гарантий. Лицензия относится к тренажёру. У материалов droneDOCS и сторонних библиотек свои условия.
+    </p>
+    <h2>Исходный код</h2>
+    <p>
+      Браузер загружает исходные модули без сборщика. Модель полёта и полётный контроллер собраны в WebAssembly из C и
+      C++.
+    </p>
+    <ul>
+      <li>
+        <a href="../app.js">Интерфейс</a>, <a href="../style.css">стили</a>, <a href="../scene.js">сцена</a>,
+        <a href="../radio.js">управление</a>, <a href="../trainer.js">оценка и демо</a>,
+        <a href="../replay.js">разбор</a>
+      </li>
+      <li>
+        <a href="../physics.js">Физика в браузере</a>, <a href="bridge.cpp" download>bridge.cpp</a>,
+        <a href="build.sh" download>скрипт сборки</a>
+      </li>
+      <li>
+        <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4">libfpv 1.9.1</a> с
+        <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4/patches">патчами</a>
+        для <a href="https://github.com/AJ92/betaflight/tree/7bd98d801061575fa24cdb1fb1e468a0294eceda">Betaflight</a> и
+        <a href="https://github.com/AJ92/SimITL/tree/c881d55080ca852c8f0b5b219182b87c116526ed">SimITL</a>. Версии
+        остальных зависимостей закреплены в
+        <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4/third_party"
+          >third_party</a
+        >.
+      </li>
+      <li>
+        <a href="https://www.npmjs.com/package/three/v/0.160.1">Three.js 0.160.1</a> ·
+        <a href="../vendor/three.LICENSE.txt">MIT</a> · <a href="../vendor/NOTICES.txt">Другие лицензии и авторы</a>
+      </li>
+    </ul>
+    <h2>Пересборка модуля</h2>
+    <p>
+      Понадобятся Bash, Git, CMake 3.24+, Ninja, uv, curl, tar и OpenSSL. В каталоге с файлами bridge.cpp и build.sh
+      выполните команды ниже. Скрипт загружает исходники и записывает результат в соседнюю папку vendor.
+    </p>
+    <pre><code>uv python install 3.12
+export EMSDK_PYTHON="$(uv python find --managed-python 3.12)"
+sdk=$(mktemp -d)
+git clone https://github.com/emscripten-core/emsdk.git "$sdk"
+git -C "$sdk" checkout 7f4280111b8477703938110161e480c85229f710
+uv run --no-project --python 3.12 "$sdk/emsdk.py" install 6.0.12
+uv run --no-project --python 3.12 "$sdk/emsdk.py" activate 6.0.12
+source "$sdk/emsdk_env.sh"
+bash build.sh</code></pre>
+    <p>
+      Для локального запуска откройте тренажёр на localhost через HTTP-сервер. Для доступа к аппаратуре на удалённом
+      сервере используйте HTTPS. Профиль осей сохраняется локально. Телеметрию можно скачать после полёта.
+    </p>
+  </body>
+</html>
