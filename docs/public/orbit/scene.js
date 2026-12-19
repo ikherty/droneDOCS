@@ -109,9 +109,10 @@ export function createScene(canvas) {
     }),
     v(0, 0, 0),
   );
-  const ground = mesh(new T.PlaneGeometry(400, 400), material(0x697f82), v(0, 0, 0));
+  // Join the two surfaces at the same rim. Overlapping planes flicker at grazing FPV angles.
+  const ground = mesh(new T.RingGeometry(15, 290, 128), material(0x697f82), v(0, 0, -5));
   ground.rotation.x = -Math.PI / 2;
-  const pad = mesh(new T.CircleGeometry(15, 128), new T.MeshBasicMaterial({ map: paintPad() }), v(0, 0.002, -5));
+  const pad = mesh(new T.CircleGeometry(15, 128), new T.MeshBasicMaterial({ map: paintPad() }), v(0, 0, -5));
   pad.rotation.x = -Math.PI / 2;
   pad.material.map.repeat.set(0.9375, 0.9375);
   pad.material.map.offset.set(0.03125, 0.03125);

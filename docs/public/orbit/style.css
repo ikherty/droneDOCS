@@ -2,91 +2,49 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 :root {
   color-scheme: dark;
   --lime: #d4fc55;
   --cyan: #83e8ee;
   --bg: #0e171c;
-  --glass: #0b171efa;
-  --border: #ffffff22;
-  --muted: #9bb2bf;
+  --glass: rgba(9, 22, 29, 0.89);
+  --border: #d7efff29;
+  --muted: #aec3ce;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  --inset: clamp(12px, 1.5vw, 24px);
   font: 15px/1.45 system-ui, sans-serif;
   color: #f6fafb;
   background: var(--bg);
 }
 body {
   margin: 0;
+}
+main {
+  position: relative;
+  width: 100%;
+  height: 100vh;
   height: 100dvh;
-  display: grid;
-  grid-template-rows: 66px 1fr 90px;
-  min-height: 470px;
+  overflow: hidden;
 }
-header,
-footer,
-.logo,
-nav,
-.system,
-.stats,
-.tools,
-.buttons,
-.actions,
-label,
-.right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-header,
-footer {
-  padding: 0 2.2vw;
-  justify-content: space-between;
-}
-.logo {
-  font: 900 italic 21px Arial, sans-serif;
-  letter-spacing: -0.7px;
-  gap: 4px;
-}
-.logo svg,
-.logo span,
-small,
-a,
-#score {
-  color: var(--lime);
-}
-.logo svg {
-  margin-right: 5px;
-}
-.system,
-.stats,
-kbd,
-small,
-.count,
-label,
-#hint,
-#axes,
-dt {
-  font: 600 13px ui-monospace, Menlo, Consolas, monospace;
-}
-.system {
-  color: var(--muted);
-}
-.system b {
-  background: #ff9854;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.system b.live {
-  background: var(--lime);
-  box-shadow: 0 0 12px #d4fc5588;
-}
-.system em {
-  height: 16px;
-  border-left: 1px solid #405462;
-  margin: 0 6px;
-}
-#status {
-  color: white;
+svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
 }
 button,
 select {
@@ -99,176 +57,402 @@ select {
   font: 600 14px system-ui;
   color: inherit;
   white-space: nowrap;
-  transition: filter 0.15s;
+  transition: background 0.12s;
+}
+button,
+label,
+.actions,
+.tools,
+.camera,
+.dock,
+.logo,
+.system,
+.stats div,
+.power,
+.exercise,
+.card-foot,
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+button {
+  justify-content: center;
 }
 button:hover:enabled {
-  filter: brightness(1.24);
+  background: #324650;
 }
 button:disabled,
 select:disabled {
-  opacity: 0.52;
+  opacity: 0.55;
   cursor: default;
 }
 .primary {
   background: var(--lime);
   color: #15200f;
 }
+.primary:hover:enabled {
+  background: #e4ff8a;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
 kbd {
-  font-size: 11px;
-  padding: 2px 6px;
+  font: 600 11px var(--mono);
+  padding: 2px 5px;
   border: 1px solid currentColor;
-  border-radius: 5px;
-  opacity: 0.72;
-  margin-left: 6px;
+  border-radius: 4px;
+  opacity: 0.7;
 }
-main {
-  position: relative;
-  overflow: hidden;
-  background: #23343e;
+small,
+a,
+.logo svg,
+.logo span span,
+#score {
+  color: var(--lime);
 }
-canvas {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-#progress {
-  position: absolute;
-  top: 0;
-  height: 4px;
-  background: var(--lime);
-  width: 0;
-}
-.task,
-.sticks,
-.buttons,
-.right,
-#hint,
-#cross {
-  position: absolute;
-}
-.task,
-.sticks,
-.buttons {
-  border-radius: 14px;
-  background: #0b171ee8;
-  box-shadow: 0 4px 20px #07131c20;
-  border: 1px solid var(--border);
-}
-.task {
-  left: 2.2vw;
-  top: 24px;
-  padding: 16px 21px;
+small,
+#axes,
+dt,
+label,
+.count,
+.system,
+.power,
+.points,
+#hint {
+  font: 600 12px var(--mono);
 }
 small {
-  font-size: 11px;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
 }
 h1,
 h2 {
   margin: 4px 0 9px;
-  letter-spacing: -1px;
-  font-size: 30px;
+  letter-spacing: -0.75px;
+  font-size: 28px;
+}
+input {
+  accent-color: var(--lime);
+}
+.glass {
+  position: absolute;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  box-shadow: 0 4px 18px #01101c24;
+  backdrop-filter: blur(10px);
+}
+/* Head-up display. The camera always covers the entire viewport. */
+.telemetry {
+  left: var(--inset);
+  top: var(--inset);
+  width: 224px;
+  padding: 12px 15px 11px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.brand,
+.exercise,
+.card-foot {
+  justify-content: space-between;
+}
+.logo {
+  font: 900 italic 15px Arial, sans-serif;
+  letter-spacing: -0.6px;
+  gap: 6px;
+}
+.logo span span {
+  margin-left: 2px;
+}
+.logo svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 2.7;
+}
+.system {
+  font-size: 11px;
+  gap: 6px;
+}
+.system b {
+  background: #ff9854;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.system b.live {
+  background: var(--lime);
+  box-shadow: 0 0 8px #d4fc5588;
+}
+.exercise {
+  margin: 12px 0 7px;
+  align-items: baseline;
+}
+h1 {
+  font-size: 20px;
+  margin: 0;
 }
 .count,
-.stats,
-label {
+.points,
+.power,
+.stats div span {
   color: var(--muted);
 }
 #laps,
-.right button[aria-pressed="true"] {
+.camera button[aria-pressed="true"],
+#audio[aria-pressed="true"],
+#pad.connected {
   color: var(--cyan);
 }
-.right {
-  right: 2.2vw;
-  top: 24px;
+.track {
+  background: #41505b;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 9px;
 }
-.right button {
-  background: #0b171ee8;
+#progress {
+  width: 0;
+  height: 100%;
+  background: var(--cyan);
+}
+.stats div {
+  height: 27px;
+  font-size: 13px;
+  color: #d0dfe6;
+}
+.stats svg,
+.power svg {
+  color: var(--muted);
+  width: 16px;
+  height: 16px;
+}
+.stats strong {
+  font: 600 15px var(--mono);
+  margin-left: auto;
+  color: white;
+}
+.stats div span {
+  font-size: 12px;
+  min-width: 36px;
+}
+.card-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 8px;
+}
+.power {
+  gap: 7px;
+}
+.power svg {
+  color: var(--lime);
+  width: 18px;
+}
+#score {
+  font-size: 16px;
+}
+.controls {
+  position: absolute;
+  top: var(--inset);
+  right: var(--inset);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.tools,
+.camera {
+  position: static;
+  padding: 4px;
+  gap: 2px;
+}
+.tools button,
+.camera button,
+.dock button:not(.primary) {
+  background: transparent;
+  border: 0;
+}
+.tools button,
+.camera button {
+  padding: 0 9px;
+  height: 36px;
+  font-size: 13px;
+}
+.tools button:hover:enabled,
+.camera button:hover:enabled,
+.dock button:not(.primary):hover:enabled {
+  background: #ffffff1a;
+}
+#pad {
+  background: #31444f;
+}
+#pad:hover:enabled {
+  background: #425761;
+}
+#mode {
+  min-width: 85px;
+}
+#audio[aria-pressed="false"] .on,
+#audio[aria-pressed="true"] .off,
+:fullscreen .expand,
+:root:not(:fullscreen) .contract {
+  display: none;
+}
+.camera {
+  flex-direction: column;
+  align-items: stretch;
+  width: 166px;
+}
+.camera button {
+  justify-content: start;
+}
+.camera button kbd {
+  margin-left: auto;
+}
+.camera label {
+  border-top: 1px solid var(--border);
+  height: 34px;
+  margin: 3px 4px 0;
+  padding: 4px 5px 0;
+  color: var(--muted);
+}
+#degrees {
+  min-width: 3ch;
+  text-align: right;
+}
+#tilt {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  margin: 0;
 }
 #cross {
+  position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font: 500 24px monospace;
-  text-shadow: 0 1px 3px #000;
+  filter: drop-shadow(0 1px 2px #000);
   pointer-events: none;
 }
-.buttons,
-#hint {
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 7px;
-  gap: 6px;
+#cross::before,
+#cross::after {
+  content: "";
+  position: absolute;
+  background: white;
+  border-radius: 3px;
+  width: 16px;
+  height: 2px;
+  transform: translate(-50%, -50%);
 }
-#hint {
-  bottom: 92px;
-  text-align: center;
-  max-width: 65%;
-  width: max-content;
-  padding: 9px 16px;
-  font-size: 14px;
-  border-radius: 8px;
-  background: var(--glass);
-  color: var(--lime);
-}
-#hint:empty {
-  display: none;
-}
-.buttons button {
-  height: 46px;
-  padding: 0 18px;
-  font-size: 15px;
+#cross::after {
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 .sticks {
-  bottom: 22px;
-  padding: 10px;
+  position: absolute;
+  bottom: var(--inset);
   text-align: center;
   pointer-events: none;
+}
+.left {
+  left: var(--inset);
+}
+.end {
+  right: var(--inset);
 }
 .sticks div {
   position: relative;
-  width: clamp(72px, 7vw, 105px);
+  width: clamp(76px, 7vw, 100px);
   aspect-ratio: 1;
-  border: 1px solid #506573;
-  border-radius: 9px;
-  background: linear-gradient(90deg, transparent 49.5%, #536b78 49.5% 50.5%, transparent 50.5%),
-    linear-gradient(transparent 49.5%, #536b78 49.5% 50.5%, transparent 50.5%);
+  border: 1px solid #d5f3ff88;
+  border-radius: 12px;
+  background: linear-gradient(90deg, transparent 49.4%, #e0f6ff5e 49.4% 50.6%, transparent 50.6%),
+    linear-gradient(transparent 49.4%, #e0f6ff5e 49.4% 50.6%, transparent 50.6%), #09151d9c;
+  box-shadow: 0 2px 7px #031a2626;
 }
 .sticks i {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   background: var(--lime);
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 12px #d4fc5555;
+  box-shadow: 0 0 0 3px #14242e80, 0 0 12px #d4fc5588;
 }
 .sticks small {
   display: block;
-  color: #c5d6e0;
-  letter-spacing: 0.5px;
+  color: white;
+  text-shadow: 0 1px 4px #071722, 0 0 2px #071722;
+  letter-spacing: 0.65px;
   font-size: 10px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
-.left {
-  left: 2.2vw;
+.dock {
+  bottom: var(--inset);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 230px);
 }
-.end {
-  right: 2.2vw;
+.dock button {
+  padding: 0 13px;
+  height: 39px;
 }
-.tools {
-  gap: 1.5vw;
+#fly svg {
+  width: 15px;
 }
-input {
-  width: 7vw;
-  accent-color: var(--lime);
+#hint {
+  font-size: 14px;
+  text-align: center;
+  padding: 0 13px;
+  color: var(--lime);
+  max-width: 49vw;
+}
+#hint:empty {
+  display: none;
+}
+#hint:not(:empty) {
+  border-right: 1px solid var(--border);
+  margin-right: 4px;
+}
+#sim:not([data-phase="idle"]) #fly svg,
+#sim[data-phase="idle"] #reset {
+  display: none;
+}
+#sim[data-phase="flight"] #fly {
+  background: #ffffff17;
+  color: white;
+}
+#sim[data-phase="flight"] #fly:hover {
+  background: #a03c32;
+}
+#sim[data-phase="replay"] #hint {
+  font-size: 12px;
+}
+#sim:not([data-phase="idle"]) :is(#help, #pad:not(.connected), #mode kbd, .camera label) {
+  display: none;
+}
+#sim:not([data-phase="idle"]) #mode {
+  min-width: 0;
+  opacity: 0.9;
+  color: var(--cyan);
+}
+#sim[data-phase="flight"] #hint {
+  min-width: min(23vw, 245px);
+}
+#sim[data-phase="flight"] #hint:empty {
+  min-width: 0;
+}
+#sim[data-phase="flight"] #reset {
+  padding-inline: 10px;
 }
 #scrub input {
-  width: clamp(70px, 12vw, 250px);
+  width: clamp(68px, 11vw, 200px);
 }
 #clock {
   min-width: 5.5ch;
@@ -280,19 +464,21 @@ input {
 #summary button {
   padding: 0 12px;
 }
-.stats {
-  gap: clamp(12px, 2.4vw, 48px);
-  font-size: 12px;
+/* Leave just one small exit control in the unobstructed view. */
+#sim.clean > :not(canvas, .controls, #cross),
+.clean .camera,
+.clean .tools button:not(#hud) {
+  display: none;
 }
-.stats small {
-  display: block;
-  color: var(--muted);
-  margin-bottom: 5px;
-  font-size: 10px;
+.clean .tools {
+  background: #09151d88;
+  box-shadow: none;
+  padding: 0;
+  opacity: 0.55;
 }
-strong {
-  font-size: 21px;
-  color: white;
+.clean .tools:hover,
+.clean .tools:focus-within {
+  opacity: 1;
 }
 dialog {
   background: #11212b;
@@ -360,125 +546,205 @@ progress {
   gap: 10px;
   align-items: center;
 }
-@media (max-width: 1050px) {
-  .tools label {
+
+@media (max-width: 1100px) {
+  .dock kbd {
     display: none;
   }
-  .stats {
-    gap: 16px;
-  }
-}
-@media (max-width: 800px), (max-height: 590px) {
-  body {
-    grid-template-rows: 49px 1fr 60px;
-    min-height: 320px;
-  }
-  header,
-  footer {
+  .dock button {
     padding: 0 10px;
   }
-  .logo {
-    font-size: 16px;
-  }
-  .logo svg {
-    width: 26px;
-  }
-  .system em,
-  .system #battery,
-  kbd,
-  .sticks small,
-  .task small {
-    display: none;
-  }
-  .system {
-    font-size: 0;
-    gap: 5px;
-  }
-  #status {
-    font-size: 11px;
-  }
-  button,
-  .buttons button {
-    font-size: 12px;
-    height: 34px;
+  #hint {
+    font-size: 13px;
     padding: 0 9px;
   }
-  .right,
-  .task {
-    top: 10px;
-    gap: 4px;
+}
+@media (max-width: 880px), (max-height: 550px) {
+  :root {
+    --inset: 10px;
   }
-  .task {
-    padding: 8px 11px;
+  .telemetry {
+    width: 180px;
+    padding: 9px 11px;
+  }
+  .logo {
+    font-size: 13px;
+  }
+  .logo svg {
+    width: 20px;
+    height: 20px;
+  }
+  .system {
+    font-size: 10px;
+  }
+  .exercise {
+    margin: 5px 0;
   }
   h1 {
     font-size: 17px;
-    margin: 0;
   }
-  .sticks {
-    padding: 5px;
-    bottom: 10px;
+  .track {
+    margin-bottom: 5px;
   }
-  .sticks div {
-    width: 52px;
-  }
-  .buttons {
-    bottom: 10px;
-    padding: 4px;
-  }
-  #hint {
+  .stats div {
+    height: 22px;
     font-size: 12px;
-    bottom: 60px;
+    gap: 6px;
   }
-  .stats {
-    gap: 12px;
-    font-size: 0;
+  .stats svg {
+    width: 14px;
+    height: 14px;
   }
-  .stats small {
-    font-size: 9px;
-    letter-spacing: 0;
+  .stats strong {
+    font-size: 13px;
   }
-  strong {
-    font-size: 14px;
+  .stats div span {
+    font-size: 11px;
+    min-width: 30px;
   }
-}
-@media (max-width: 620px) {
-  .buttons:has(#scrub:not([hidden])) #reset,
+  .card-foot {
+    margin-top: 5px;
+    padding-top: 6px;
+  }
+  .count span,
+  kbd,
+  .sticks small,
   #clock {
     display: none;
   }
-  #scrub input {
-    width: clamp(52px, 20vw, 112px);
+  .tools button,
+  .dock button,
+  .camera button {
+    font-size: 12px;
+    padding: 0 7px;
+    height: 32px;
   }
-}
-@media (max-width: 570px) {
-  .system,
-  .sticks,
-  #audio {
-    display: none;
+  #mode {
+    min-width: 52px;
   }
-  .stats {
-    flex: 1;
-    justify-content: space-between;
+  .camera {
+    width: 132px;
+  }
+  .camera label {
     gap: 4px;
+    height: 30px;
   }
-  .right {
-    flex-direction: column;
-    align-items: end;
+  .sticks div {
+    width: 62px;
+  }
+  .dock {
+    max-width: calc(100% - 165px);
   }
   #hint {
-    max-width: 92%;
+    font-size: 12px;
+    line-height: 1.3;
   }
-  .stats small {
-    font-size: 8px;
+  #sim[data-phase="replay"] #reset {
+    display: none;
   }
-  .task {
-    top: 12px;
+}
+@media (max-height: 400px), (max-width: 600px) {
+  .telemetry {
+    width: 142px;
+  }
+  .logo,
+  .stats div svg,
+  .power svg,
+  .count span {
+    display: none;
+  }
+  .system {
+    font-size: 11px;
+  }
+  .exercise {
+    margin: 5px 0;
+  }
+  .stats div {
+    height: 20px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .stats strong {
+    font-size: 12px;
+  }
+  .stats div span {
+    min-width: 27px;
+    font-size: 10px;
+  }
+  #score {
+    font-size: 13px;
+  }
+  .points,
+  .power,
+  .count {
+    font-size: 10px;
+  }
+  .sticks div {
+    width: 50px;
+  }
+  #sim[data-phase="replay"] #hint {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 75vw;
+    padding: 6px 9px;
+    background: var(--glass);
+    border-radius: 8px;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --inset: 8px;
+  }
+  .controls {
+    max-width: calc(100% - 166px);
+    gap: 6px;
+  }
+  .tools {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: end;
+  }
+  #padLabel {
+    display: none;
+  }
+  #mode {
+    min-width: 42px;
+  }
+  .tools button {
+    padding: 0 6px;
+  }
+  .camera {
+    width: 122px;
+  }
+  .dock {
+    max-width: calc(100% - 16px);
+  }
+  .sticks {
+    bottom: calc(var(--inset) + 58px);
+  }
+  #hint {
+    max-width: 43vw;
+    font-size: 11px;
+    padding: 0 5px;
+  }
+  .dock:has(#hint:not(:empty)) #demo {
+    display: none;
   }
   dialog {
     padding: 18px;
   }
   h2 {
-    font-size: 24px;
+    font-size: 23px;
+  }
+}
+@media (max-height: 330px) {
+  .sticks {
+    display: none;
+  }
+  .dock {
+    max-width: calc(100% - 16px);
   }
 }

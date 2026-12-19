@@ -62,10 +62,12 @@ function start(isDemo) {
   const hadPad = pad.connected;
   const input = pad.read();
   if (!isDemo && hadPad && !input) {
+    setClean(false);
     notice = "Пульт отключён. Подключи его заново.";
     return;
   }
   if (!isDemo && input && input[2] > 0.03) {
+    setClean(false);
     notice = "Опусти газ до минимума";
     return;
   }
@@ -114,6 +116,7 @@ function review() {
         ? "Оба круга пройдены. Попробуй без подсказок."
         : "Поднимись на 2 м и начни движение вправо на расстоянии 5 м от столба."),
   );
+  setClean(false);
   $("summary").showModal();
 }
 function finish(msg = "") {
@@ -126,6 +129,7 @@ function finish(msg = "") {
   armed = false;
   keys.clear();
   notice = msg;
+  if (msg) setClean(false);
   if (samples.length > 10) review();
   else {
     reset();
@@ -215,6 +219,8 @@ function flightStatus() {
 }
 
 function render() {
+  const panel = $("sim");
+  if (panel.dataset.phase !== phase) panel.dataset.phase = phase;
   const idle = phase === "idle",
     replaying = phase === "replay";
   const sample = samples[Math.max(0, cursor - 1)],
@@ -237,7 +243,8 @@ function render() {
   text("status", flightStatus());
   text("battery", f.voltage.toFixed(1) + " V");
   text("degrees", (auto ? 18 : tilt) + "°");
-  text("pad", pad.connected ? "● USB" : "Пульт USB");
+  text("padLabel", pad.connected ? "USB" : "Пульт USB");
+  $("pad").classList.toggle("connected", pad.connected);
   text("modeLabel", auto || angle ? "Angle" : "Acro");
   text("viewLabel", fpv ? "FPV" : "Обзор");
   text("flyLabel", idle ? "Начать полёт" : replaying ? "К разбору" : "Стоп");
@@ -251,19 +258,8 @@ function render() {
   for (const id of ["mode", "tilt", "pad", "help"]) $(id).disabled = !idle;
   $("guides").setAttribute("aria-pressed", String(guides));
   $("cross").hidden = !fpv;
-  text(
-    "hint",
-    idle
-      ? notice ||
-          (pad.connected
-            ? t > 0.03
-              ? "Пульт подключён · опусти газ"
-              : "Пульт готов · нажми Space"
-            : "Подключи USB-пульт или летай с клавиатуры · H")
-      : guides
-      ? sample?.hint || "Включаем моторы…"
-      : "",
-  );
+  const warning = notice || (pad.connected && t > 0.03 ? "Опусти газ до минимума" : "");
+  text("hint", idle ? warning : guides ? sample?.hint || "Включаем моторы…" : "");
   draw(f, fpv, guides, auto ? 18 : tilt, samples, cursor);
 }
 let last = 0,
@@ -300,6 +296,12 @@ function update(now) {
     if (notice === "Опусти газ до минимума" && pad.connected && controls[2] <= 0.03) notice = "";
   }
   render();
+}
+function setClean(clean) {
+  $("sim").classList.toggle("clean", clean);
+  $("hud").title = clean ? "Показать интерфейс (U)" : "Скрыть интерфейс (U)";
+  $("hud").setAttribute("aria-label", $("hud").title);
+  $("hud").setAttribute("aria-pressed", String(clean));
 }
 function bind() {
   $("fly").onclick = () => start(false);
@@ -346,12 +348,17 @@ function bind() {
       await ctx.close();
       ctx = null;
     }
-    text("audio", ctx ? "Звук вкл." : "Звук выкл.");
+    $("audio").title = ctx ? "Выключить звук" : "Включить звук";
     $("audio").setAttribute("aria-pressed", String(!!ctx));
   };
   $("full").onclick = () =>
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   $("full").hidden = !document.fullscreenEnabled;
+  document.addEventListener("fullscreenchange", () => {
+    $("full").title = document.fullscreenElement ? "Выйти из полноэкранного режима" : "На весь экран";
+    $("full").setAttribute("aria-label", $("full").title);
+  });
+  $("hud").onclick = () => setClean(!$("sim").classList.contains("clean"));
   const shortcuts = {
     Space: "fly",
     KeyD: "demo",
@@ -361,6 +368,7 @@ function bind() {
     KeyC: "view",
     KeyF: "mode",
     KeyJ: "pad",
+    KeyU: "hud",
   };
   window.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -372,6 +380,7 @@ function bind() {
       return;
     }
     if (modal()) return;
+    if (code === "Escape") setClean(false);
     if (phase === "replay" && code === "KeyP" && !event.repeat) {
       review();
       return;
@@ -411,6 +420,7 @@ try {
   fail(err);
 }
 function fail(err) {
+  setClean(false);
   $("led").classList.remove("live");
   $("fly").disabled = $("demo").disabled = true;
   text("status", "Ошибка");
