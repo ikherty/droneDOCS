@@ -4,6 +4,9 @@ import { gate } from "./fields.js";
 import { lessons } from "./lessons.js";
 
 const deg = 180 / Math.PI;
+// A bank to correct lateral drift is still part of the approach. Start the
+// scored rotation only as the craft nears knife-edge, before inversion.
+const entryBank = 70;
 const quality = (error, tolerance) => 100 / (1 + (error / tolerance) ** 2);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -104,18 +107,31 @@ export class AcroCoach {
       this.roll += delta.roll * this.direction;
       this.pull += delta.pull;
       this.time += dt;
-      if (this.time > 12) return this.fail("Манёвр затянулся. Посмотри демо и попробуй выполнить его слитно.");
+      if (this.time > 12) {
+        if (this.id === "roll" && this.stage === 3)
+          return this.fail("Выровняй коптер на выходе и удержи исходный курс и высоту.");
+        return this.fail("Манёвр затянулся. Посмотри демо и попробуй выполнить его слитно.");
+      }
     }
     if (this.id === "powerloop") return this.loop(p, m, input, dt);
     if (!this.stage) {
-      if (m.h > 1.3 && m.up > 0.83 && Math.abs(m.bank) < 10) this.level = m;
-      if (this.level && m.h > 1.3 && Math.abs(p.bank) < 22 && Math.abs(m.bank) >= 22 && m.up > 0.65) {
+      const bank = Math.abs(m.bank);
+      if (m.h <= 1.3 || Math.abs(m.forward[1]) > 0.8) this.level = null;
+      else if (bank < 10) {
+        // Bank is measured about the forward axis, even in a steep climb.
+        this.level = m;
+        this.sinceLevel = 0;
+      } else if (this.level) this.sinceLevel += dt;
+      this.roll = this.level ? bank : 0;
+      if (this.level && bank >= entryBank) {
         this.direction = Math.sign(m.bank);
-        this.entry = this.level;
-        this.roll = Math.abs(m.bank);
+        // Use the last wings-level pose for a normal roll. After a long
+        // banked approach, measure from the frame just before commitment.
+        this.entry = this.sinceLevel > 1 ? p : this.level;
         this.advance(1);
       } else {
-        if (m.h <= 1.3) this.level = null;
+        if (this.level && bank >= 22 && m.bank * input[0] > 0)
+          return this.tip(this.id === "roll" ? "Удерживай Roll в одну сторону" : "Roll · остановись на 180°");
         const predicted = m.h + 0.32 * m.vy;
         if (m.up < 0.73) return this.tip("Выровняй коптер перед входом", true);
         if (predicted < this.target - 0.5) return this.tip("Газ + · набери " + this.target + " м");
@@ -143,7 +159,7 @@ export class AcroCoach {
       this.stage === 3 ? quality(Math.hypot(m.h - this.entry.h, m.vy * 0.35), 1) : 0,
     ];
     if (this.roll > 427) return this.fail("Перекрут. Отпусти Roll чуть раньше полного оборота.");
-    if (this.roll < 0 || this.time > 5)
+    if (this.roll < 0 || (this.stage < 3 && this.time > 5))
       return this.fail("Оборот не замкнулся. Удерживай Roll в одну сторону до горизонта.");
     if (this.stage < 3) {
       if (m.up < -0.25 && input[2] > 0.18) return this.tip("Газ − · убери тягу в перевороте", true);

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createPhysics, DT, zero } from "../docs/public/orbit/physics.js";
 import { demo } from "../docs/public/orbit/acro-pilot.js";
 import { AcroCoach, rotationStep } from "../docs/public/orbit/acro-coach.js";
+import { Quaternion, Vector3 } from "../docs/public/orbit/vendor/three.js";
 import { axes } from "../docs/public/orbit/trainer.js";
 import { gate } from "../docs/public/orbit/fields.js";
 import { record, findCorrection, telemetry } from "../docs/public/orbit/replay.js";
@@ -124,6 +125,74 @@ function pose(roll = 0, h = 4, s = 0, x = 0) {
   return [x, h, -s, 0, 0, Math.sin(half), Math.cos(half), 0, 0, -4];
 }
 
+test("small Acro course corrections stay outside the roll and Split-S attempts", async () => {
+  const sim = await createPhysics();
+  for (const id of ["roll", "split"]) {
+    const coach = new AcroCoach(id);
+    let frame = sim.reset(id);
+    let bank = 0;
+    for (let i = 0; i < 380; i++) {
+      // Fly the approach, bank about 24 degrees and immediately level out.
+      const input = demo(id, frame, Math.min(i * DT, 2.4));
+      if (i >= 225 && i < 245) input[0] = 0.4;
+      if (i >= 245 && i < 266) input[0] = -0.4;
+      frame = sim.step(input, true);
+      const { right, up } = axes(frame.pose);
+      bank = Math.max(bank, (Math.abs(Math.atan2(right[1], up[1])) * 180) / Math.PI);
+      coach.update(frame, input, DT);
+    }
+    assert.ok(bank > 22 && bank < 30);
+    assert.ok(frame.armed && !frame.crashed && Math.abs(axes(frame.pose).right[1]) < 0.05);
+    assert.equal(coach.failed, "", id);
+    assert.equal(coach.progress, 0);
+    assert.equal(coach.score, 0);
+    assert.equal(coach.completed, false);
+  }
+});
+
+test("a completed rotation gets time to recover its heading without being told to keep rolling", () => {
+  const coach = new AcroCoach("roll");
+  for (let angle = 0; angle <= 360; angle += 4) coach.update({ pose: pose(angle) }, zero, DT);
+  const hold = (yaw) => {
+    const q = pose(360);
+    q[4] = -Math.sin((yaw * Math.PI) / 360);
+    q[6] = -Math.cos((yaw * Math.PI) / 360);
+    coach.update({ pose: q }, zero, DT);
+  };
+  for (let i = 0; i < 530; i++) hold(Math.min(35, i * 2));
+  assert.equal(coach.failed, "");
+  assert.equal(coach.completed, false);
+  assert.match(coach.hint, /курсе/);
+  for (let i = 35; i > 0; i--) hold(i);
+  for (let i = 0; i < 40; i++) hold(0);
+  assert.ok(coach.completed);
+});
+
+test("Split-S uses the latest entry after a steep climb and a banked approach", () => {
+  for (const approachBank of [0, 16]) {
+    const coach = new AcroCoach("split");
+    const x = new Vector3(1, 0, 0);
+    const z = new Vector3(0, 0, 1);
+    const rotation = (axis, degrees) => new Quaternion().setFromAxisAngle(axis, (degrees * Math.PI) / 180);
+    const frame = (h, roll, pull = 0, vy = 0) => {
+      // At 38° nose down it takes another 142° of body pitch after inversion
+      // to exit on the opposite heading with a level horizon.
+      const q = rotation(x, -38).multiply(rotation(z, -roll)).multiply(rotation(x, pull));
+      coach.update({ pose: [0, h, 0, ...q.toArray(), 0, vy, pull >= 120 ? 4 : -4] }, zero, DT);
+    };
+    coach.update({ pose: pose(0, 0) }, zero, DT);
+    coach.update({ pose: pose(0, 1.5) }, zero, DT);
+    for (let bank = 0; bank < approachBank; bank += 4) frame(1.5, bank);
+    for (let i = 0; i <= 150; i++) frame(1.5 + i * 0.05, approachBank, 0, 5);
+    for (let bank = approachBank; bank <= 180; bank += 4) frame(9, bank);
+    for (let pitch = 0; pitch <= 142; pitch += 2) frame(9 - (5 * pitch) / 142, 180, pitch, -7);
+    for (let i = 0; i < 45; i++) frame(4, 180, 142);
+    assert.equal(coach.failed, "");
+    assert.ok(coach.completed, "bank " + approachBank + "°");
+    assert.ok(coach.score > 95);
+  }
+});
+
 test("quaternion sign and wrap do not count as a full roll", () => {
   const a = pose(179),
     b = pose(-179);
@@ -153,7 +222,7 @@ test("incomplete roll, reversing mid-roll, and roll without the Split-S dive can
   }
 });
 
-test("going around the gate, under it backwards or over it without a flip does not qualify", () => {
+test("going around the gate or under it backwards does not qualify", () => {
   const attempt = (crossings) => {
     const coach = new AcroCoach("powerloop");
     for (const [s, h, x] of crossings) {
@@ -177,32 +246,19 @@ test("going around the gate, under it backwards or over it without a flip does n
     ]),
     /перекладиной/,
   );
-  assert.match(
-    attempt([
-      [7, 2],
-      [9, 2],
-      [9, 8],
-      [7, 8],
-      [7, 2],
-      [9, 2],
-    ]),
-    /Верх петли/,
-  );
 });
 
-test("an upright flyover followed by a separate backflip cannot be combined into a powerloop", () => {
+test("reject an upright return immediately at the top crossing, before a separate backflip", () => {
   const coach = new AcroCoach("powerloop");
-  function move(s, h, pitch = 0, vy = 0) {
-    const half = (Math.PI * pitch) / 360;
-    coach.update({ pose: [0, h, -s, Math.sin(half), 0, 0, Math.cos(half), 0, vy, -4] }, zero, DT);
-  }
-  move(7, 2);
-  move(9, 2);
-  move(9, 8);
-  move(7, 8);
-  for (let pitch = 0; pitch <= 360; pitch += 4) move(5, 8 - pitch / 60, pitch, -3);
-  for (let i = 0; i < 60; i++) move(7 + 0.04 * i, 2, 360);
-  assert.ok(!coach.completed);
+  for (const [s, h] of [
+    [7, 2],
+    [9, 2],
+    [9, 8],
+  ])
+    coach.update({ pose: pose(0, h, s) }, zero, DT);
+  assert.equal(coach.gates, 1);
+  assert.equal(coach.failed, "");
+  coach.update({ pose: pose(0, 8, 7) }, zero, DT);
   assert.match(coach.failed, /Pitch раньше/);
 });
 

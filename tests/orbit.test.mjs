@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Run with node --test tests/orbit.test.mjs
+// Run the full suite with npm test.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPhysics, DT, zero } from "../docs/public/orbit/physics.js";
@@ -58,10 +58,28 @@ test("USB mappings accept inverted asymmetric travel and reject invalid stored p
   assert.ok(validProfile(profile, raw));
   assert.deepEqual(normalize(raw, profile), [0, 0, 0, 0]);
   assert.deepEqual(normalize([-1, 0.85, 0, 1, -1], profile), [1, -1, 1, 1]);
-  assert.deepEqual(normalize([0.01, -0.77, 0, -0.7, 0.94], profile), [-1, 1, 0.5, -1]);
+  assert.deepEqual(normalize([-0.07, -0.77, 0, -0.7, 0.94], profile), [-1, 1, 0.5, -1]);
   assert.equal(validProfile(profile, raw.slice(0, 4)), false);
   assert.equal(validProfile([...profile.slice(0, 3), profile[0]], raw), false);
   assert.equal(validProfile([{ ...profile[0], high: NaN }, ...profile.slice(1)], raw), false);
+});
+
+test("radio throttle preserves fine changes through centre, even on an inverted asymmetric axis", () => {
+  const profile = [0, 1, 2, 3].map((index) => ({ index, center: 0, low: -1, high: 1 }));
+  profile[2] = { index: 2, center: 0.1, low: 0.9, high: -0.5 };
+  for (const [raw, expected] of [
+    [0.207, 0.495],
+    [0.2, 0.5],
+    [0.193, 0.505],
+    [0.55, 0.25],
+    [-0.15, 0.75],
+    [1, 0],
+    [-1, 1],
+  ]) {
+    const [roll, pitch, gas, yaw] = normalize([0.01, -0.01, raw, 0.015], profile);
+    assert.ok(Math.abs(gas - expected) < 1e-8, "stick " + raw + " gave " + gas);
+    assert.deepEqual([roll, pitch, yaw], [0, 0, 0]);
+  }
 });
 
 test("real Betaflight refuses high throttle, arms after reset and responds to Acro inputs", async () => {

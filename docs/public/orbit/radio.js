@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-const $ = (id) => document.getElementById(id);
+import { clamp } from "./trainer.js";
+
 const steps = [
-  "Оба стика в центр, включая газ",
+  "Газ на минимум, остальные оси в центр",
   "Крен вправо",
   "Крен влево",
   "Тангаж вперёд",
@@ -12,7 +13,6 @@ const steps = [
   "Рыскание влево",
 ];
 const labels = ["Roll", "Pitch", "Газ", "Yaw"];
-const devices = () => Array.from(navigator.getGamepads()).filter((p) => p?.connected);
 const key = (p) => "orbit-pad-v2:" + p.id + ":" + p.axes.length;
 
 export function validProfile(profile, raw) {
@@ -32,9 +32,11 @@ export function validProfile(profile, raw) {
   );
 }
 export function normalize(raw, profile) {
-  const values = profile.map((a) => read(raw, a));
-  values[2] = (values[2] + 1) / 2;
-  return values;
+  // Throttle is unsprung. Even with an older saved profile its centre is
+  // arbitrary, so only the two measured endpoints define its response.
+  const [roll, pitch, throttle, yaw] = profile;
+  const gas = clamp((raw[throttle.index] - throttle.low) / (throttle.high - throttle.low), 0, 1);
+  return [read(raw, roll), read(raw, pitch), gas, read(raw, yaw)];
 }
 function read(raw, a) {
   const d = raw[a.index] - a.center;
@@ -42,7 +44,10 @@ function read(raw, a) {
   if (Math.abs(v) <= 0.015) return 0;
   return Math.sign(v) * Math.min(1, (Math.abs(v) - 0.015) / 0.985);
 }
-export function radio() {
+export function radio(browser = window) {
+  const { document, navigator, Option } = browser;
+  const $ = (id) => document.getElementById(id);
+  const devices = () => Array.from(navigator.getGamepads()).filter((p) => p?.connected);
   let active,
     device,
     profile = [],
@@ -56,7 +61,7 @@ export function radio() {
     $("warning").textContent = "";
     if (p) {
       try {
-        const saved = JSON.parse(localStorage.getItem(key(p)));
+        const saved = JSON.parse(browser.localStorage.getItem(key(p)));
         if (validProfile(saved, p.axes)) profile = saved;
       } catch {
         /* Corrupt or unavailable storage. A session profile still works. */
@@ -110,7 +115,7 @@ export function radio() {
       ? draft.step + 1 + "/9 · " + steps[draft.step] + " — удерживай и нажми Enter"
       : profile.length === 4
       ? "Профиль готов. Опусти газ до минимума."
-      : "Двигай по одной оси до упора, остальные держи в центре.";
+      : "Сначала опусти газ. Двигай по одной оси до упора.";
   }
   $("calibrate").onclick = () => {
     update();
@@ -122,6 +127,10 @@ export function radio() {
       return;
     }
     const raw = Array.from(device.axes);
+    if (!raw.every((v) => Number.isFinite(v) && Math.abs(v) <= 1)) {
+      $("warning").textContent = "Некорректный сигнал с пульта. Проверь подключение.";
+      return;
+    }
     const { step, axes, center, top } = draft;
     if (step === 0) draft.center = raw;
     else if (step % 2) {
@@ -141,6 +150,9 @@ export function radio() {
       draft.top = { index: i, center: center[i], high: raw[i] };
     } else {
       const low = raw[top.index];
+      // Keep the existing profile format. For throttle derive a midpoint
+      // from its stops instead of requiring a manually centred stick.
+      if (axes.length === 2) top.center = (top.high + low) / 2;
       if (Math.abs(low - top.center) < 0.24 || (low - top.center) * (top.high - top.center) >= 0) {
         $("warning").textContent = "Теперь до упора в обратную сторону.";
         return;
@@ -151,7 +163,7 @@ export function radio() {
       profile = axes;
       draft = null;
       try {
-        localStorage.setItem(key(device), JSON.stringify(profile));
+        browser.localStorage.setItem(key(device), JSON.stringify(profile));
       } catch {
         $("warning").textContent = "Профиль сохранён только на эту сессию.";
       }
