@@ -3,6 +3,9 @@
 #include <libfpv.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <string>
+#include <cstring>
 #include <vector>
 
 #define WEB extern "C" EMSCRIPTEN_KEEPALIVE
@@ -55,6 +58,35 @@ WEB const char *boot() {
     frame.struct_size = sizeof(frame);
     fpv_audio_configure(48000, 1);
     return nullptr;
+}
+
+// The manual Wasm simulation runs on the calling thread. Only change the
+// three rate curves while disarmed. Importing an entire diff would also
+// overwrite the trainer's AUX switches and the preset's flight settings.
+WEB int setRates(int type, int r0, int r1, int r2, int p0, int p1, int p2, int y0, int y1, int y2) {
+    constexpr const char *names[] = {"BETAFLIGHT", "RACEFLIGHT", "KISS", "ACTUAL", "QUICK"};
+    constexpr const char *axes[] = {"roll", "pitch", "yaw"};
+    constexpr int maxRC[] = {255, 200, 255, 200, 255};
+    constexpr int maxRate[] = {100, 255, 99, 200, 200};
+    if (type < 0 || type >= 5 || (frame.flags & FPV_DRONE_ARMED)) return 0;
+    const int values[3][3] = {{r0, r1, r2}, {p0, p1, p2}, {y0, y1, y2}};
+    std::string script = std::string("set rates_type = ") + names[type] + "\n";
+    for (int i = 0; i < 3; ++i) {
+        const auto &v = values[i];
+        if (v[0] < 1 || v[0] > maxRC[type] || v[1] < 0 || v[1] > maxRate[type] ||
+            v[2] < 0 || v[2] > 100) return 0;
+        char line[128];
+        std::snprintf(line, sizeof(line), "set %s_rc_rate = %d\nset %s_srate = %d\nset %s_expo = %d\n",
+                      axes[i], v[0], axes[i], v[1], axes[i], v[2]);
+        script += line;
+    }
+    script += "save";  // libfpv applies this without reboot, reinitialising Betaflight RC processing.
+    char *output = nullptr;
+    const auto rc = fpv_cli_exec(script.c_str(), &output);
+    const bool ok = rc == FPV_OK && output && !std::strstr(output, "###ERROR") &&
+                    !std::strstr(output, "# refused") && !std::strstr(output, "ERR_CMD_NA");
+    fpv_free(output);
+    return ok;
 }
 
 WEB void respawn() {

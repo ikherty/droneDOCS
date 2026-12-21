@@ -7,12 +7,15 @@ const wrap = (a) => a - 360 * Math.round(a / 360);
 // Approximate inverse rate curve of the shipped 5" preset, degrees/s to stick.
 const stick = (rate) => Math.sign(rate) * Math.min(1, (Math.sqrt(77 * 77 + 4 * 593 * Math.abs(rate)) - 77) / (2 * 593));
 
-function orbitPilot(f, t) {
-  if (t < 0.5) return [0, 0, 0, 0];
+export function orbitTarget(f, target) {
   const { h, r, nx, nz, speed, vx, vy, vz, forward, up, right } = metrics(f);
+  if (up[1] < 0) {
+    // Restore the horizon first. More thrust here accelerates the descent.
+    const roll = deg * Math.atan2(-right[1], up[1]);
+    return [stick(8 * wrap(-roll)), 0, 0.015, 0];
+  }
   // Feed forward the expected drag at 4 m/s.
   const feed = 1.196;
-  const target = 4 * clamp((t - 3.5) / 3, 0, 1);
   const length = Math.max(2, r);
   const radial = -((speed * speed) / length + (r - 5) * 3.2);
   const ax = nx * radial + 2.6 * (nz * feed * target - vx);
@@ -26,38 +29,9 @@ function orbitPilot(f, t) {
   return [stick(lean(right) + rate * forward[1]), stick(lean(forward) - rate * right[1]), gas, stick(-rate * up[1])];
 }
 
-// Timed stick moves between feedback-controlled approach and recovery.
-// Each row holds the sticks until the given time (seconds since arming).
-const pulses = {
-  roll: [
-    [3.43, 0, 0, 0.41],
-    [4.09, 0.9, 0, 0.015],
-  ],
-  split: [
-    [4.02, 0.91, 0, 0.03],
-    [4.05, 0, 0, 0.04],
-    [4.27, 0, -0.55, 0.055],
-    [4.5, 0, -0.55, 0.345],
-    [4.74, 0, -0.55, 0.405],
-  ],
-  powerloop: [
-    [5.43, 0, -0.46, 0.5],
-    [5.78, 0, -0.46, 0.26],
-    [6.63, 0, -0.43, 0.04],
-    [7.16, 0, -0.46, 0.31],
-  ],
-};
-const start = { roll: 3.3, split: 3.7, powerloop: 4.88 };
 const speed = { roll: 4, split: 5, powerloop: 6 };
 
-export function demo(id, frame, t) {
-  if (id === "orbit") return orbitPilot(frame, t);
-  if (t < 0.35) return [0, 0, 0, 0];
-  const maneuver = t >= start[id];
-  if (maneuver) {
-    const row = pulses[id].find(([until]) => t < until);
-    if (row) return [row[1], row[2], row[3], 0];
-  }
+export function runway(id, frame, maneuver, accelerate) {
   const { forward, up, right } = axes(frame.pose);
   const [, h, , , , , , , vy, vz] = frame.pose;
   const pitch = deg * Math.atan2(forward[1], -forward[2]);
@@ -75,7 +49,7 @@ export function demo(id, frame, t) {
     ];
   }
   const loopExit = maneuver && id === "powerloop";
-  const tilt = t < 1.6 ? 0 : clamp((0.24 * speed[id] * deg) / 9.81 + 7 * (speed[id] + vz), -10, 32);
+  const tilt = !accelerate ? 0 : clamp((0.24 * speed[id] * deg) / 9.81 + 7 * (speed[id] + vz), -10, 32);
   const target = loopExit ? -20 : -tilt;
   const gas = loopExit
     ? clamp(hover + 0.055 * (2 - h) - 0.046 * vy, 0.06, 0.7)

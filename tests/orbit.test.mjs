@@ -3,10 +3,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPhysics, DT, zero } from "../docs/public/orbit/physics.js";
-import { demo } from "../docs/public/orbit/acro-pilot.js";
+import { demo } from "./pilot.mjs";
 import { Coach, cue, metrics } from "../docs/public/orbit/trainer.js";
 import { normalize, validProfile } from "../docs/public/orbit/radio.js";
-import { findCorrection, telemetry } from "../docs/public/orbit/replay.js";
+import { findCorrection, record, telemetry } from "../docs/public/orbit/replay.js";
 
 const onTarget = metrics({ pose: [0, 2, 0, 0, 0, 0, 1, 4, 0, 0], peak: 0.35 }, 0);
 
@@ -123,12 +123,12 @@ test("demo flies two scored laps through the shipped Wasm module and exports the
       assert.ok(Math.abs(m.r - 5) < 0.2 && Math.abs(m.h - 2) < 0.15);
       assert.ok(Math.abs(m.speed - 4) < 0.2 && m.aim < 6);
     }
-    samples.push({ f, input, score: coach.score, laps: coach.laps, hint: coach.hint });
+    samples.push(record(f, input, coach));
   }
   assert.equal(coach.laps, 2);
   assert.ok(coach.score > 90);
   const focus = findCorrection(samples, DT);
-  assert.ok(focus > 0 && samples[focus].score > 0);
+  assert.equal(focus, -1, "a clean entry must not be flagged for accelerating");
   const csv = telemetry(samples, DT, 18).trim().split("\r\n");
   assert.equal(csv.length, samples.length + 1);
   assert.equal(csv[1].split(",").length, csv[0].split(",").length);

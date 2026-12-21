@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPhysics, DT, zero } from "../docs/public/orbit/physics.js";
-import { demo } from "../docs/public/orbit/acro-pilot.js";
+import { demo } from "./pilot.mjs";
 import { AcroCoach, rotationStep } from "../docs/public/orbit/acro-coach.js";
 import { Quaternion, Vector3 } from "../docs/public/orbit/vendor/three.js";
 import { axes } from "../docs/public/orbit/trainer.js";

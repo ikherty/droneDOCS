@@ -285,12 +285,6 @@ h1 {
 .dock button:not(.primary):hover:enabled {
   background: #ffffff1a;
 }
-#pad {
-  background: #31444f;
-}
-#pad:hover:enabled {
-  background: #425761;
-}
 #mode {
   color: var(--cyan);
   font: 600 13px var(--mono);
@@ -314,30 +308,13 @@ h1 {
 .camera {
   flex-direction: column;
   align-items: stretch;
-  width: 166px;
+  width: 184px;
 }
 .camera button {
   justify-content: start;
 }
 .camera button kbd {
   margin-left: auto;
-}
-.camera label {
-  border-top: 1px solid var(--border);
-  height: 34px;
-  margin: 3px 4px 0;
-  padding: 4px 5px 0;
-  color: var(--muted);
-}
-#degrees {
-  min-width: 3ch;
-  text-align: right;
-}
-#tilt {
-  flex: 1;
-  min-width: 0;
-  width: 0;
-  margin: 0;
 }
 #cross {
   position: absolute;
@@ -417,6 +394,9 @@ h1 {
 #fly svg {
   width: 15px;
 }
+.feedback {
+  display: contents;
+}
 #hint {
   font-size: 14px;
   text-align: center;
@@ -431,22 +411,14 @@ h1 {
   border-right: 1px solid var(--border);
   margin-right: 4px;
 }
-#sim:not([data-phase="idle"]) #fly svg,
-#sim[data-phase="idle"] #reset {
-  display: none;
-}
-#sim[data-phase="flight"] #fly {
+#sim[data-phase="flight"] #stop {
   background: #ffffff17;
-  color: white;
 }
-#sim[data-phase="flight"] #fly:hover {
+#sim[data-phase="flight"] #stop:hover {
   background: #a03c32;
 }
 #sim[data-phase="replay"] #hint {
   font-size: 12px;
-}
-#sim:not([data-phase="idle"]) :is(#help, #pad:not(.connected), .camera label) {
-  display: none;
 }
 #sim[data-phase="flight"] #hint {
   min-width: min(23vw, 245px);
@@ -570,66 +542,6 @@ progress {
     grid-template-columns: 82px auto;
   }
 }
-@media (max-height: 350px) and (min-width: 560px) {
-  #lessons small {
-    display: none;
-  }
-  #lessons h2 {
-    font-size: 21px;
-  }
-}
-#lessons {
-  width: min(580px, 94%);
-}
-#lessonCards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 16px;
-}
-#lessonCards button {
-  position: relative;
-  white-space: normal;
-  text-align: left;
-  height: auto;
-  border-radius: 12px;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: start;
-  padding: 14px 16px 16px;
-  gap: 3px;
-}
-#lessonCards button[aria-pressed="true"] {
-  background: #263c35;
-  border-color: var(--lime);
-}
-#lessonCards button[aria-pressed="true"] strong {
-  color: var(--lime);
-}
-#lessonCards button:hover {
-  background: #314853;
-}
-#lessonCards strong {
-  font-size: 18px;
-}
-#lessonCards span,
-#lessons p {
-  font: 400 13px/1.4 system-ui;
-  color: #bfd1da;
-}
-#lessonCards kbd {
-  display: block;
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  color: var(--muted);
-}
-#lessonCards svg {
-  width: 100%;
-  height: 76px;
-  color: var(--cyan);
-  margin: 3px 0 6px;
-}
 #lessonCards .wing,
 #lessonCards .mark,
 #lessonCards .arrow {
@@ -648,9 +560,6 @@ progress {
   stroke: var(--bg);
   fill: #ff793c;
 }
-#lessons p {
-  margin: 18px 0 0;
-}
 #steps {
   padding-left: 22px;
 }
@@ -661,44 +570,6 @@ progress {
 #steps li::marker {
   color: var(--lime);
   font-weight: 700;
-}
-@media (max-width: 480px), (max-height: 540px) {
-  #lessons {
-    padding: 15px;
-  }
-  #lessonCards {
-    gap: 7px;
-    margin-top: 8px;
-  }
-  #lessonCards button {
-    padding: 8px 10px 11px;
-  }
-  #lessonCards strong {
-    font-size: 16px;
-  }
-  #lessonCards span {
-    font-size: 12px;
-  }
-  #lessonCards kbd {
-    top: 6px;
-    left: 6px;
-    font-size: 9px;
-    padding: 1px 3px;
-  }
-  #lessonCards svg {
-    height: 51px;
-  }
-  #lessons p {
-    margin-top: 10px;
-  }
-}
-@media (max-height: 430px) and (min-width: 560px) {
-  #lessons {
-    width: min(750px, 96%);
-  }
-  #lessonCards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 @media (max-width: 1100px) {
   .dock kbd {
@@ -777,11 +648,7 @@ progress {
     padding-inline: 6px 3px;
   }
   .camera {
-    width: 132px;
-  }
-  .camera label {
-    gap: 4px;
-    height: 30px;
+    width: 138px;
   }
   .sticks div {
     width: 62px;
@@ -801,7 +668,7 @@ progress {
   .telemetry {
     width: 142px;
   }
-  .logo,
+  .telemetry .logo,
   .stats div svg,
   .power svg,
   .count span {
@@ -836,13 +703,26 @@ progress {
   .sticks div {
     width: 50px;
   }
-  #sim[data-phase="replay"] #hint {
+  #sim[data-phase="replay"] .feedback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
     position: absolute;
     bottom: calc(100% + 6px);
     left: 50%;
     transform: translateX(-50%);
     width: max-content;
     max-width: 75vw;
+  }
+  #sim[data-phase="replay"] #legend {
+    position: static;
+    transform: none;
+  }
+  #sim[data-phase="replay"] #hint {
+    max-width: 100%;
+    margin: 0;
+    border: 0;
     padding: 6px 9px;
     background: var(--glass);
     border-radius: 8px;
@@ -861,15 +741,9 @@ progress {
     flex-wrap: wrap;
     justify-content: end;
   }
-  #padLabel {
-    display: none;
-  }
   #pace {
     min-width: 35px;
     font-size: 12px;
-  }
-  #choose svg {
-    display: none;
   }
   .tools button {
     padding: 0 6px;
@@ -881,26 +755,12 @@ progress {
     max-width: calc(100% - 16px);
   }
   .sticks {
-    bottom: calc(var(--inset) + 58px);
+    bottom: calc(var(--inset) + 64px);
   }
   #hint {
     max-width: 43vw;
     font-size: 11px;
     padding: 0 5px;
-  }
-  .dock:has(#hint:not(:empty)) #demo {
-    display: none;
-  }
-  #sim[data-phase="idle"] #hint:not(:empty) {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: calc(100vw - 130px);
-    background: var(--glass);
-    padding: 6px 8px;
-    border-radius: 8px;
   }
   dialog {
     padding: 18px;
@@ -915,5 +775,747 @@ progress {
   }
   .dock {
     max-width: calc(100% - 16px);
+  }
+}
+
+/* Preflight. Only the canvas and the flight HUD survive takeoff. */
+#sim:not([data-phase="idle"]) :is(#launch, #brief),
+#sim[data-phase="idle"] :is(.telemetry, .dock, .camera, .sticks, #hud, #mode) {
+  display: none;
+}
+#sim[data-phase="idle"] {
+  --rail: clamp(340px, 31vw, 412px);
+  --gutter: clamp(20px, 2.1vw, 36px);
+}
+#sim[data-phase="idle"] #scene {
+  left: var(--rail);
+  width: calc(100% - var(--rail));
+}
+#launch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--rail);
+  height: 100%;
+  background: linear-gradient(170deg, #14252d, #0c161d 68%);
+  border-right: 1px solid var(--border);
+  box-shadow: 12px 0 42px #04151c33;
+  z-index: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.menu-head,
+.spread,
+.start-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.menu-head {
+  margin: 0 var(--gutter);
+  padding: clamp(16px, 3.8vh, 38px) 0;
+  border-bottom: 1px solid var(--border);
+}
+.menu-head .logo {
+  font-size: 23px;
+  letter-spacing: -1px;
+}
+.menu-head svg {
+  width: 35px;
+  height: 35px;
+}
+.chip {
+  font: 700 11px var(--mono);
+  letter-spacing: 1px;
+  color: var(--cyan);
+  padding: 4px 8px;
+  border: 1px solid #83e8ee4a;
+  border-radius: 6px;
+  background: #83e8ee10;
+}
+.setup {
+  padding: clamp(18px, 3.2vh, 32px) var(--gutter);
+  display: grid;
+  gap: clamp(20px, 3.35vh, 34px);
+}
+#launch h2 {
+  font-size: 17px;
+  margin: 0 0 12px;
+  letter-spacing: -0.35px;
+}
+#lessonCards {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#lessonCards button {
+  position: relative;
+  height: auto;
+  padding: 10px 0 13px;
+  flex-direction: column;
+  border-radius: 12px;
+  font-size: 15px;
+  gap: 4px;
+  background: #182831;
+}
+#lessonCards button:hover {
+  background: #283e4a;
+}
+#lessonCards button[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: var(--lime);
+  background: linear-gradient(130deg, #d4fc5524, #d4fc550b);
+  box-shadow: inset 0 0 0 0.5px var(--lime);
+}
+#lessonCards svg {
+  width: 100%;
+  height: clamp(40px, 7vh, 72px);
+  color: var(--cyan);
+  stroke-width: 2.4;
+}
+#lessonCards kbd {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  font-size: 10px;
+  padding: 1px 3px;
+  color: var(--muted);
+}
+.switch {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 4px;
+  border-radius: 10px;
+  background: #06111899;
+  padding: 4px;
+}
+.switch button {
+  border: 0;
+  height: 36px;
+  font-size: 13px;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  padding: 0 7px;
+}
+.switch button:hover:enabled {
+  background: #ffffff15;
+}
+.switch button[aria-pressed="true"] {
+  color: white;
+  background: #2c414b;
+}
+#manualNote,
+#training,
+.device-list span:nth-child(3),
+#rateMessage,
+#records,
+#nextLevel {
+  color: var(--muted);
+  font: 400 13px/1.45 system-ui;
+}
+#manualNote,
+#training {
+  margin-top: 11px;
+}
+#training label,
+#tuning label {
+  font: 500 13px/1.4 system-ui;
+  color: #e4edf0;
+}
+#ownAxes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+#ownAxes label {
+  cursor: pointer;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  height: 36px;
+  background: #ffffff08;
+}
+#ownAxes label:has(:checked) {
+  background: #d4fc5515;
+  color: var(--lime);
+  border-color: #d4fc5570;
+}
+#ownAxes label:has(:disabled:not(:checked)) {
+  opacity: 0.6;
+}
+#training input,
+#tuning input {
+  margin: 0;
+}
+#amount,
+#degrees {
+  color: var(--lime);
+  font: 600 14px var(--mono);
+}
+#training #strength,
+#tuning #tilt {
+  width: 100%;
+  margin: 7px 0 8px;
+}
+#autoGas,
+#preflight,
+#rateMessage {
+  color: #ffb890;
+}
+#autoGas {
+  margin-top: 6px;
+}
+.device-list {
+  display: grid;
+  border-block: 1px solid var(--border);
+}
+.device-list button {
+  justify-content: flex-start;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  height: clamp(43px, 6.8vh, 57px);
+  font-size: 14px;
+}
+.device-list button + button {
+  border-top: 1px solid var(--border);
+}
+.device-list svg {
+  color: var(--muted);
+}
+.device-list svg:last-child {
+  width: 16px;
+}
+.device-list span:nth-child(3) {
+  margin-left: auto;
+}
+.device-list button:hover:enabled {
+  background: #ffffff09;
+}
+.launch-foot {
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+  padding: 8px var(--gutter) clamp(18px, 3.4vh, 36px);
+  background: #0c161d;
+  box-shadow: 0 -10px 14px #0c161d;
+}
+#preflight:not(:empty) {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.start-row button {
+  height: 48px;
+  flex: auto;
+  padding: 0 12px;
+}
+#brief {
+  position: absolute;
+  left: var(--rail);
+  bottom: 0;
+  right: 0;
+  padding: 140px 5% 4%;
+  background: linear-gradient(transparent, #05131be3 88%);
+  pointer-events: none;
+}
+#brief h2 {
+  font-size: clamp(36px, 4.2vw, 65px);
+  letter-spacing: -0.05em;
+  margin: 6px 0 7px;
+  line-height: 1.13;
+}
+#goal {
+  color: #dce7eb;
+  font-size: clamp(14px, 1.3vw, 19px);
+}
+#help {
+  margin-top: 17px;
+  pointer-events: auto;
+  height: 36px;
+  background: #152832b8;
+  color: var(--cyan);
+}
+#help:hover {
+  background: #29404c;
+}
+#rateTable {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+  font-size: 13px;
+}
+#rateTable span {
+  font: 500 12px system-ui;
+  color: var(--muted);
+}
+#rateTable input {
+  min-width: 0;
+  width: 100%;
+  font: 500 14px var(--mono);
+  background: #0e1920;
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  height: 38px;
+  padding: 0 8px;
+}
+#rateTable input:invalid {
+  border-color: #ff935a;
+}
+#rateType {
+  width: auto;
+}
+#rateForm .actions {
+  margin-top: 20px;
+  justify-content: space-between;
+}
+#ratePreview {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-block: 16px;
+}
+#curves {
+  width: 58%;
+  height: 88px;
+  stroke-width: 2;
+}
+#maxRates {
+  font: 500 12px/1.85 var(--mono);
+}
+#maxRates div:first-child {
+  color: var(--lime);
+}
+#maxRates div:nth-child(2) {
+  color: var(--cyan);
+}
+#maxRates div:last-child {
+  color: #ff9c6a;
+}
+#rateMessage:not(:empty) {
+  margin: 12px 0;
+}
+#summary {
+  width: min(650px, 94%);
+}
+#summary .actions {
+  margin-top: 20px;
+}
+#summary button {
+  font-size: 13px;
+}
+.timeline {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+#seek {
+  margin: 0;
+}
+#cueMark {
+  position: absolute;
+  height: 14px;
+  width: 3px;
+  border-radius: 4px;
+  pointer-events: none;
+  background: #ff9854;
+  box-shadow: 0 0 0 1px #211a11;
+  transform: translateX(-50%);
+}
+#hint.correction {
+  color: #ffb890;
+}
+#advice.correction {
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: #ffddbb;
+  background: #ff985414;
+}
+.tuning-help {
+  font-size: 13px;
+  margin: 12px 0;
+}
+@media (min-width: 721px) {
+  #launch .setup {
+    overflow-y: auto;
+    min-height: 0;
+    align-content: start;
+    scrollbar-width: thin;
+  }
+  .launch-foot {
+    position: static;
+    box-shadow: none;
+  }
+  .menu-head,
+  .launch-foot {
+    flex: none;
+  }
+}
+@media (max-width: 720px) and (max-height: 740px) {
+  #launch .launch-foot {
+    position: static;
+    box-shadow: none;
+  }
+  #launch .setup {
+    padding-block: 10px;
+    gap: 10px;
+  }
+  #manualNote {
+    margin-top: 7px;
+  }
+  #launch .menu-head {
+    padding-block: 8px;
+  }
+  #launch .device-list button {
+    height: 39px;
+  }
+  #launch .start-row button {
+    height: 42px;
+  }
+}
+#nextLevel {
+  color: var(--cyan);
+}
+#nextLevel:empty,
+#helpLevel:empty {
+  display: none;
+}
+.sticks .target,
+.sticks .applied {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.sticks .target,
+.targetLabel::before {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--cyan);
+  background: #83e8ee14;
+  box-shadow: 0 0 0 1px #0e171c91;
+}
+.sticks .applied,
+.appliedLabel::before {
+  width: 9px;
+  height: 9px;
+  background: #ff9657;
+  box-shadow: 0 0 0 1px #0e171c;
+}
+.sticks .applied {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.sticks small {
+  text-transform: uppercase;
+}
+.helped {
+  color: #ffb587;
+}
+#legend {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 13px;
+  background: var(--glass);
+  width: max-content;
+  max-width: calc(100vw - 230px);
+  padding: 5px 12px;
+  border-radius: 8px;
+  font: 600 11px var(--mono);
+  color: #ebf3f5;
+}
+#legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#legend span:not(#helpLevel)::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+}
+.dotLabel::before {
+  background: var(--lime);
+  border-radius: 50%;
+}
+.appliedLabel::before {
+  transform: rotate(45deg);
+  margin: 0 2px;
+}
+#helpLevel {
+  color: #ffb587;
+}
+@media (max-height: 805px), (min-width: 721px) and (max-height: 930px) and (max-width: 1200px) {
+  .start-row button {
+    padding: 0 10px;
+  }
+  #launch .start-row kbd {
+    display: none;
+  }
+  .menu-head {
+    padding-block: 15px;
+  }
+  .setup {
+    padding-block: 15px;
+    gap: 16px;
+  }
+  #launch h2 {
+    margin-bottom: 8px;
+  }
+  #lessonCards button {
+    padding: 7px 0 9px;
+  }
+  #lessonCards svg {
+    height: 43px;
+  }
+  .device-list button {
+    height: 41px;
+  }
+  .launch-foot {
+    padding-bottom: 16px;
+  }
+}
+@media (min-width: 721px) and (max-height: 930px) {
+  #launch:has(#training:not([hidden])) .setup {
+    gap: 16px;
+    padding-block: 16px;
+  }
+  #launch:has(#training:not([hidden])) .menu-head {
+    padding-block: 15px;
+  }
+  #launch:has(#training:not([hidden])) #lessonCards svg {
+    height: clamp(35px, 5vh, 48px);
+  }
+  #launch:has(#training:not([hidden])) .device-list button {
+    height: 42px;
+  }
+  #launch:has(#training:not([hidden])) #lessonCards button {
+    padding-block: 6px 9px;
+  }
+  #launch:has(#training:not([hidden])) .launch-foot {
+    padding-bottom: 14px;
+  }
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  #launch .start-row kbd {
+    display: none;
+  }
+}
+@media (max-height: 698px) and (min-width: 721px) {
+  #brief {
+    padding: 50px 5% 4%;
+  }
+  #brief h2 {
+    font-size: 30px;
+  }
+  #help {
+    margin-top: 10px;
+  }
+  .setup {
+    gap: 12px;
+  }
+  #lessonCards button {
+    flex-direction: row;
+    gap: 0;
+    justify-content: start;
+    padding: 9px 5px;
+    font-size: 13px;
+  }
+  #lessonCards kbd {
+    display: none;
+  }
+  #lessonCards svg {
+    width: 52px;
+    height: 30px;
+  }
+  .menu-head {
+    padding: 10px 0;
+  }
+  #launch:has(#training:not([hidden])) .setup {
+    gap: 10px;
+    padding-block: 10px;
+  }
+  #launch:has(#training:not([hidden])) #lessonCards svg {
+    height: 29px;
+  }
+  .menu-head .logo {
+    font-size: 18px;
+  }
+  .menu-head svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (max-width: 720px) {
+  #sim[data-phase="idle"] {
+    display: flex;
+    flex-direction: column;
+    --rail: 100%;
+    --gutter: 18px;
+    --preview: clamp(148px, 31dvh, 350px);
+    overflow-y: auto;
+  }
+  #sim[data-phase="idle"] #scene {
+    position: relative;
+    order: -2;
+    width: 100%;
+    height: var(--preview);
+    left: 0;
+    flex: none;
+  }
+  #sim[data-phase="idle"] .controls {
+    max-width: none;
+  }
+  #launch {
+    height: auto;
+    overflow: visible;
+    flex: 1;
+    z-index: auto;
+  }
+  #brief {
+    inset: auto 0 auto 0;
+    top: 0;
+    height: var(--preview);
+    padding: 0 18px 12px;
+    display: flex;
+    justify-content: end;
+    flex-direction: column;
+    background: linear-gradient(transparent 35%, #05131bd9);
+  }
+  #brief h2 {
+    font-size: 28px;
+  }
+  #brief small {
+    display: none;
+  }
+  #goal {
+    font-size: 13px;
+  }
+  #help {
+    position: absolute;
+    top: 10px;
+    left: var(--gutter);
+    margin: 0;
+    height: 33px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .menu-head {
+    padding: 12px 0;
+  }
+  .menu-head .logo {
+    font-size: 17px;
+  }
+  .menu-head svg {
+    height: 26px;
+    width: 26px;
+  }
+  .setup {
+    padding: 14px var(--gutter);
+    gap: 14px;
+  }
+  #launch h2 {
+    font-size: 15px;
+    margin-bottom: 8px;
+  }
+  #lessonCards {
+    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #lessonCards svg {
+    height: 34px;
+  }
+  #lessonCards button {
+    font-size: 12px;
+    padding: 4px 0 8px;
+    gap: 2px;
+  }
+  #lessonCards strong {
+    font-weight: 600;
+  }
+  #lessonCards kbd {
+    display: none;
+  }
+  .device-list button {
+    height: 41px;
+  }
+  .launch-foot {
+    padding: 8px var(--gutter) max(13px, env(safe-area-inset-bottom));
+  }
+  #legend {
+    max-width: calc(100vw - 145px);
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    justify-content: center;
+    font-size: 10px;
+    padding: 5px 7px;
+  }
+  #sim[data-phase="replay"] #hint {
+    max-width: calc(100vw - 140px);
+  }
+  .sticks .target {
+    width: 14px;
+    height: 14px;
+  }
+  .sticks i {
+    width: 8px;
+    height: 8px;
+  }
+  .sticks .applied {
+    width: 6px;
+    height: 6px;
+  }
+}
+@media (max-width: 400px) {
+  #lessonCards button {
+    font-size: 11px;
+  }
+  #rateTable {
+    gap: 5px;
+  }
+  #rateTable input {
+    padding: 0 4px;
+  }
+  #rateTable span {
+    font-size: 10px;
+  }
+  #ratePreview {
+    gap: 9px;
+  }
+  #curves {
+    width: 48%;
+  }
+  #rateForm .actions button,
+  .start-row button,
+  .device-list button {
+    font-size: 13px;
+  }
+  #ownAxes label,
+  #training label {
+    font-size: 12px;
+  }
+}
+@media (max-height: 400px) and (min-width: 721px) {
+  #brief h2,
+  #brief small {
+    display: none;
+  }
+  #goal {
+    font-size: 13px;
+  }
+  #brief {
+    padding: 44px 20px 14px;
   }
 }

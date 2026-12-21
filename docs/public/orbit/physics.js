@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import init from "./vendor/flight.js";
+import { preset, validRates } from "./rates.js";
 import { loadField } from "./fields.js";
 
 // Host input and replay cadence. libfpv runs its own fixed substeps inside fpv_step.
@@ -8,7 +9,7 @@ export const zero = Object.freeze([0, 0, 0, 0]);
 
 export async function createPhysics() {
   const wasm = await init();
-  let field;
+  let field, activeRates;
   const error = wasm._boot();
   if (error) throw Error(wasm.UTF8ToString(error));
 
@@ -34,8 +35,17 @@ export async function createPhysics() {
   return {
     step,
     disarm,
-    reset(course = "orbit") {
+    reset(course = "orbit", profile = preset()) {
+      if (!validRates(profile)) throw Error("Проверь значения рейтов");
       disarm();
+      const key = [profile.type, ...profile.axes.flat()].join(",");
+      if (key !== activeRates) {
+        if (!wasm._setRates(profile.type, ...profile.axes.flat())) {
+          activeRates = null;
+          throw Error("Betaflight не принял профиль рейтов");
+        }
+        activeRates = key;
+      }
       if (field !== course) {
         loadField(wasm, course);
         field = course;

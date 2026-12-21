@@ -9,8 +9,131 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main id="sim">
+    <main id="sim" data-phase="idle">
+      <section id="launch" aria-label="Подготовка к полёту">
+        <div class="menu-head">
+          <div class="logo">
+            <svg aria-hidden="true" viewBox="0 0 42 42" stroke-width="3">
+              <ellipse cx="21" cy="21" rx="20" ry="10" transform="rotate(-35 21 21)" />
+              <circle cx="21" cy="21" r="4" fill="currentColor" stroke="none" />
+              <circle cx="35" cy="9" r="4.3" fill="currentColor" stroke="#0e171c" stroke-width="2" />
+            </svg>
+            <span>ORBIT<span>LAB</span></span>
+          </div>
+
+          <span class="chip">ACRO</span>
+        </div>
+        <div class="setup">
+          <section aria-labelledby="lessonsTitle">
+            <h2 id="lessonsTitle">Упражнение</h2>
+            <div id="lessonCards">
+              <button data-course="orbit">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <ellipse cx="80" cy="40" rx="50" ry="19" stroke-dasharray="5 4" />
+                  <path class="pylon" d="M80 44V14" />
+                  <path class="mark" d="M80 33v-6" />
+                  <path class="arrow" d="m99 52 11 3-8 8" />
+                </svg>
+              </button>
+              <button data-course="roll">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <path stroke-dasharray="4 4" d="M94 61A27 27 0 1 1 104 50" />
+                  <path class="arrow" d="m99 41 5 10 10-5" />
+                  <path class="wing" d="M57 44l46-12M65 36l4 14m22-22 4 14" />
+                  <circle class="hub" cx="80" cy="38" r="5" />
+                </svg>
+              </button>
+              <button data-course="split">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <path stroke-dasharray="5 4" d="M23 15h70c41 0 41 46 0 46H43" />
+                  <path class="arrow" d="m51 54-10 7 10 7" />
+                  <path class="wing" d="M64 16h26m-23 0v7m20-7v7" />
+                  <circle class="hub" cx="77" cy="16" r="5" />
+                </svg>
+              </button>
+              <button data-course="powerloop">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <path class="gate" d="M66 70V34h28v36" />
+                  <path stroke-dasharray="5 4" d="M20 56h81c49 0 47-46-17-46-54 0-67 46-31 46h82" />
+                  <path class="arrow" d="m88 4-9 6 9 6m39 33 10 7-10 7" />
+                </svg>
+              </button>
+            </div>
+          </section>
+          <section>
+            <h2>Тренировка</h2>
+            <div class="switch" role="group" aria-label="Режим тренировки">
+              <button id="solo" aria-pressed="true">Самостоятельно</button>
+              <button id="practice" aria-pressed="false">По осям</button>
+            </div>
+            <div id="manualNote">Все четыре оси у тебя. Тренер показывает движения стиков и оценивает полёт.</div>
+            <div id="training" hidden>
+              <div id="axesTitle">Какими осями управляешь ты</div>
+              <div id="ownAxes" role="group" aria-labelledby="axesTitle">
+                <label><input type="checkbox" value="2" checked />Газ</label>
+                <label><input type="checkbox" value="0" />Roll</label>
+                <label><input type="checkbox" value="1" />Pitch</label>
+                <label><input type="checkbox" value="3" />Yaw</label>
+              </div>
+              <label for="strength" class="spread"
+                >Помощь на остальных осях <output id="amount" for="strength">100%</output></label
+              >
+              <input
+                id="strength"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value="100"
+                aria-label="Помощь на остальных осях"
+              />
+              <label><input id="fade" type="checkbox" /> Снижать помощь на 25 п. п. за 80+ баллов</label>
+              <div id="autoGas" hidden>Тренер добавит газ после старта.</div>
+            </div>
+          </section>
+          <section class="device-list" aria-label="Настройки перед стартом">
+            <button id="pad" aria-haspopup="dialog" title="Пульт USB или клавиатура (J)">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M7 6h10c3 0 4 4 5 10 .4 3-2.8 4-4.4 2l-2.4-3H8.8l-2.4 3C4.8 20 1.6 19 2 16 3 10 4 6 7 6Z" />
+                <path d="M8 9v4m-2-2h4m5 1h.1m2-2h.1" />
+              </svg>
+              <span id="padLabel">Клавиатура</span><span id="padAction">Подключить пульт</span
+              ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+            <button id="settings" aria-haspopup="dialog" title="Рейты Betaflight, наклон камеры и подсказки">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M4 7h3m5 0h8M4 17h9m5 0h2" />
+                <circle cx="9.5" cy="7" r="2.5" />
+                <circle cx="15.5" cy="17" r="2.5" />
+              </svg>
+              <span>Рейты и камера</span><span id="profileLabel">Actual · 18°</span
+              ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+          </section>
+        </div>
+        <div class="launch-foot">
+          <div id="preflight" role="status">Запускаем симулятор…</div>
+          <div class="start-row">
+            <button id="fly" class="primary" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor" /></svg
+              ><span id="flyLabel">Начать полёт</span><kbd>Space</kbd>
+            </button>
+            <button id="demo" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="m10 8.5 5.5 3.5-5.5 3.5Z" fill="currentColor" stroke-width="1" /></svg
+              >Демо <kbd>D</kbd>
+            </button>
+          </div>
+        </div>
+      </section>
       <canvas id="scene" aria-label="Полётная площадка"></canvas>
+      <section id="brief" aria-labelledby="mission">
+        <small>BETAFLIGHT SITL &nbsp; / &nbsp; 5″ 6S</small>
+        <h2 id="mission">Орбита</h2>
+        <div id="goal"></div>
+        <button id="help" aria-haspopup="dialog">Как выполнить <kbd>H</kbd></button>
+      </section>
       <div id="cross" hidden aria-hidden="true"></div>
       <aside class="telemetry glass" aria-label="Телеметрия">
         <div class="brand" title="Orbit Lab · Betaflight SITL">
@@ -71,12 +194,6 @@
       </aside>
       <div class="controls">
         <nav class="tools glass" aria-label="Пульт и режим">
-          <button id="pad" aria-label="Настроить USB-пульт" title="Настроить USB-пульт (J)">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M7 6h10c3 0 4 4 5 10 .4 3-2.8 4-4.4 2l-2.4-3H8.8l-2.4 3C4.8 20 1.6 19 2 16 3 10 4 6 7 6Z" />
-              <path d="M8 9v4m-2-2h4m5 1h.1m2-2h.1" /></svg
-            ><span id="padLabel">Пульт USB</span>
-          </button>
           <span id="mode" title="Betaflight · без самовыравнивания">Acro</span
           ><button id="pace" aria-label="Замедлить полёт вдвое" title="Замедление вдвое (L)" aria-pressed="false">
             1×
@@ -88,12 +205,7 @@
               <path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
             </svg>
           </button>
-          <button id="help" aria-label="Управление и справка" title="Управление и справка (H)">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9.3 9.2C9.5 6 15 6 15 9.3c0 2.4-3 2.2-3 4.1m0 3h.01" />
-            </svg>
-          </button>
+
           <button id="full" title="На весь экран" aria-label="На весь экран">
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path class="expand" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" />
@@ -118,48 +230,45 @@
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <ellipse cx="12" cy="12" rx="11" ry="5.6" transform="rotate(-35 12 12)" stroke-dasharray="4.3 3.2" />
               <circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg
-            ><span>Траектория</span><kbd>G</kbd>
+            ><span>Подсказки</span><kbd>G</kbd>
           </button>
-          <label title="Наклон FPV-камеры ([ и ])"
-            ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 19H3L18 5m-6 14a9 9 0 0 0-2.3-6" /></svg
-            ><input type="range" min="0" max="55" value="18" id="tilt" aria-label="Наклон камеры" /><span id="degrees"
-              >18°</span
-            ></label
-          >
+
+          <button id="markers" aria-pressed="true" title="Показать или скрыть цель стиков (T)">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" /></svg
+            ><span>Цель стиков</span><kbd>T</kbd>
+          </button>
         </aside>
       </div>
       <section class="sticks left" aria-label="Левый стик">
-        <div><i></i></div>
-        <small>YAW / ГАЗ</small>
+        <div><i></i><b class="target" hidden></b><b class="applied" hidden></b></div>
+        <small><span data-axis="3">Yaw</span> / <span data-axis="2">Газ</span></small>
       </section>
       <section class="sticks end" aria-label="Правый стик">
-        <div><i></i></div>
-        <small>ROLL / PITCH</small>
+        <div><i></i><b class="target" hidden></b><b class="applied" hidden></b></div>
+        <small><span data-axis="0">Roll</span> / <span data-axis="1">Pitch</span></small>
       </section>
       <div class="dock glass">
-        <div id="hint" role="status">Запускаем симулятор…</div>
-        <button id="choose" title="Выбрать трюк (M)" aria-haspopup="dialog" disabled>
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <rect x="3" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="3" width="7" height="7" rx="1" />
-            <rect x="3" y="14" width="7" height="7" rx="1" />
-            <rect x="14" y="14" width="7" height="7" rx="1" /></svg
-          >Трюки <kbd>M</kbd>
-        </button>
-        <button id="fly" class="primary" disabled>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor" /></svg
-          ><span id="flyLabel">Начать полёт</span><kbd>Space</kbd>
-        </button>
-        <button id="demo" disabled>
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="m10 8.5 5.5 3.5-5.5 3.5Z" fill="currentColor" stroke-width="1" /></svg
-          >Демо <kbd>D</kbd>
-        </button>
+        <div class="feedback">
+          <div id="legend">
+            <span id="helpLevel"></span>
+            <span class="dotLabel" id="pilotKey">Твои стики</span>
+            <span class="targetLabel" id="targetKey">Цель</span>
+            <span class="appliedLabel" id="outputKey">В коптер</span>
+          </div>
+          <div id="hint" role="status"></div>
+        </div>
+        <button id="stop" title="Завершить и разобрать полёт"><span id="stopLabel">Стоп</span><kbd>Space</kbd></button>
         <button id="pause" hidden>Пауза</button>
         <div id="scrub" hidden>
           <label
-            ><input id="seek" aria-label="Время повтора" type="range" min="1" value="1" /><output id="clock"></output
+            ><span class="timeline"
+              ><input id="seek" aria-label="Время повтора" type="range" min="1" value="1" /><i
+                id="cueMark"
+                hidden
+              ></i></span
+            ><output id="clock"></output
           ></label>
         </div>
         <button id="reset" title="Вернуться на старт (R)" aria-label="Вернуться на старт">
@@ -167,44 +276,43 @@
         </button>
       </div>
     </main>
-    <dialog id="lessons" aria-labelledby="lessonsTitle">
-      <button class="close" aria-label="Закрыть">×</button>
-      <small>ORBIT LAB &nbsp; / &nbsp; ACRO</small>
-      <h2 id="lessonsTitle">Выбери трюк</h2>
-      <div id="lessonCards">
-        <button data-course="orbit">
-          <svg viewBox="0 0 160 76" aria-hidden="true">
-            <ellipse cx="80" cy="40" rx="50" ry="19" stroke-dasharray="5 4" />
-            <path class="pylon" d="M80 44V14" />
-            <path class="mark" d="M80 33v-6" />
-            <path class="arrow" d="m99 52 11 3-8 8" />
+    <dialog id="tuning" aria-labelledby="tuningTitle">
+      <button class="close" aria-label="Закрыть без сохранения">×</button>
+      <small>BETAFLIGHT &nbsp; / &nbsp; ACRO</small>
+      <h2 id="tuningTitle">Рейты и камера</h2>
+      <form id="rateForm">
+        <div class="spread">
+          <label for="rateType">Тип рейтов</label>
+          <select id="rateType"></select>
+        </div>
+        <div id="rateTable"></div>
+        <div id="ratePreview">
+          <svg
+            id="curves"
+            role="img"
+            aria-label="Скорость вращения в зависимости от отклонения стика"
+            viewBox="0 0 240 88"
+            preserveAspectRatio="none"
+          >
+            <path stroke="var(--border)" d="M0 1H239V87H0V1M0 44H240M60 1V87M120 1V87M180 1V87" />
+            <path stroke="var(--lime)" />
+            <path stroke="var(--cyan)" stroke-dasharray="6 4" />
+            <path stroke="#ff9c6a" stroke-dasharray="2 5" />
           </svg>
-        </button>
-        <button data-course="roll">
-          <svg viewBox="0 0 160 76" aria-hidden="true">
-            <path stroke-dasharray="4 4" d="M94 61A27 27 0 1 1 104 50" />
-            <path class="arrow" d="m99 41 5 10 10-5" />
-            <path class="wing" d="M57 44l46-12M65 36l4 14m22-22 4 14" />
-            <circle class="hub" cx="80" cy="38" r="5" />
-          </svg>
-        </button>
-        <button data-course="split">
-          <svg viewBox="0 0 160 76" aria-hidden="true">
-            <path stroke-dasharray="5 4" d="M23 15h70c41 0 41 46 0 46H43" />
-            <path class="arrow" d="m51 54-10 7 10 7" />
-            <path class="wing" d="M64 16h26m-23 0v7m20-7v7" />
-            <circle class="hub" cx="77" cy="16" r="5" />
-          </svg>
-        </button>
-        <button data-course="powerloop">
-          <svg viewBox="0 0 160 76" aria-hidden="true">
-            <path class="gate" d="M66 70V34h28v36" />
-            <path stroke-dasharray="5 4" d="M20 56h81c49 0 47-46-17-46-54 0-67 46-31 46h82" />
-            <path class="arrow" d="m88 4-9 6 9 6m39 33 10 7-10 7" />
-          </svg>
-        </button>
-      </div>
-      <p>1–4 — выбор трюка до старта, D — демо, H — инструкция.</p>
+          <div id="maxRates"></div>
+        </div>
+        <div id="rateMessage" role="status"></div>
+        <p class="tuning-help">
+          Введи значения из профиля Betaflight. График показывает скорость вращения от центра стика до упора.
+        </p>
+        <label for="tilt" class="spread">Наклон FPV-камеры <output for="tilt" id="degrees">18°</output></label>
+        <input type="range" min="0" max="55" value="18" id="tilt" aria-label="Наклон камеры" />
+        <label><input id="showTargets" type="checkbox" checked />Показывать цель стиков в полёте и повторе</label>
+        <div class="actions">
+          <button type="button" id="defaults">По умолчанию</button>
+          <button class="primary" type="submit" id="applyRates">Применить</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="guide" aria-labelledby="guideTitle">
       <button class="close" aria-label="Закрыть">×</button>
@@ -219,8 +327,13 @@
           </p>
 
           <p>
-            Бирюзовая линия показывает ориентир, оранжевая — твой путь. В демо виртуальный пилот управляет стиками в том
-            же режиме Acro.
+            Бирюзовая линия показывает ориентир, оранжевая — твой путь. Точка на стике показывает твоё движение, кольцо
+            — рекомендацию, ромб — команду после помощи тренера. В демо точка показывает движение демопилота.
+          </p>
+          <p>
+            В режиме «По осям» выбери, чем управляешь сам. При 100% помощи остальные оси ведёт тренер. При 50% твоя
+            команда и рекомендация смешиваются поровну. При 0% все оси у тебя. Помощь меняется только перед следующим
+            полётом.
           </p>
           <p>
             Попытка длится до пяти минут. При потере фокуса ручной полёт завершается. Пульт подключается перед стартом,
@@ -230,7 +343,7 @@
         </div>
         <dl>
           <dt>M · 1–4</dt>
-          <dd>Меню трюков · выбор перед стартом</dd>
+          <dd>Меню · выбор упражнения до старта</dd>
           <dt>L</dt>
           <dd>Скорость симуляции 1× или 0,5×</dd>
           <dt>Space</dt>
@@ -252,7 +365,9 @@
           <dt>J</dt>
           <dd>Настроить пульт</dd>
           <dt>C · G</dt>
-          <dd>Камера · подсказки</dd>
+          <dd>Камера · подсказки и путь</dd>
+          <dt>T</dt>
+          <dd>Цель на стиках</dd>
           <dt>U</dt>
           <dd>Скрыть или вернуть интерфейс</dd>
           <dt>R · D</dt>
@@ -265,7 +380,7 @@
     <dialog id="radio" aria-labelledby="radioTitle">
       <button class="close" aria-label="Закрыть">×</button>
       <small>АППАРАТУРА &nbsp; / &nbsp; MODE 2</small>
-      <h2 id="radioTitle">Подключение по USB</h2>
+      <h2 id="radioTitle">Пульт USB или клавиатура</h2>
       <p>
         Выбери на пульте USB Joystick и пошевели стиками. Если пульт не виден, нажми кнопку на нём и проверь разрешения
         браузера.
@@ -284,9 +399,13 @@
       <h2 id="points"></h2>
       <div id="breakdown"></div>
       <p id="advice"></p>
+      <div id="records"></div>
+      <p id="nextLevel"></p>
       <div class="actions">
-        <button id="again" class="primary">Ещё раз</button><button id="replay">Повтор</button
-        ><button id="focus">К ошибке</button><button id="export" title="Скачать телеметрию попытки">CSV ↓</button>
+        <button id="again" class="primary">Ещё раз</button><button id="menu">В меню</button
+        ><button id="replay">Повтор <kbd>P</kbd></button
+        ><button id="focus"><span id="focusLabel">К ошибке</span><kbd>B</kbd></button
+        ><button id="export" title="Скачать телеметрию попытки">CSV ↓</button>
       </div>
     </dialog>
     <noscript>Для симулятора нужен JavaScript и WebAssembly.</noscript>

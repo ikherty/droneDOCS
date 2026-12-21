@@ -2,11 +2,12 @@
 import { createPhysics, DT, zero } from "./physics.js";
 import { createScene } from "./scene.js";
 import { metrics, Coach, clamp } from "./trainer.js";
-import { demo } from "./acro-pilot.js";
 import { AcroCoach } from "./acro-coach.js";
 import { lessons } from "./lessons.js";
 import { radio } from "./radio.js";
-import { findCorrection, record, telemetry } from "./replay.js";
+import { incident, record, telemetry } from "./replay.js";
+import { FlightGuide, mix } from "./guidance.js";
+import { setup } from "./setup.js";
 
 const $ = (id) => document.getElementById(id);
 const text = (id, msg) => {
@@ -14,13 +15,17 @@ const text = (id, msg) => {
 };
 const keys = new Set(),
   pad = radio(),
+  settings = setup(),
+  targets = document.querySelectorAll(".sticks .target"),
+  applied = document.querySelectorAll(".sticks .applied"),
   sticks = document.querySelectorAll(".sticks i");
 let physics,
   draw,
   f,
   controls = zero,
   slow = false,
-  tilt = 18,
+  session,
+  instructor,
   fpv = false,
   guides = true;
 let phase = "idle",
@@ -28,7 +33,8 @@ let phase = "idle",
   samples = [],
   time = 0,
   cursor = 0,
-  focus = 0,
+  focus = -1,
+  mistake = null,
   gas = 0,
   notice = "";
 let auto = false,
@@ -49,6 +55,8 @@ function showLesson() {
   const lesson = lessons[course];
   const loop = course === "powerloop";
   text("title", lesson.name);
+  text("mission", lesson.name);
+  text("goal", lesson.goal);
   text("guideTitle", lesson.name);
   $("steps").replaceChildren(
     ...lesson.steps.map((step) => {
@@ -69,7 +77,6 @@ function showLesson() {
 
 function choose(id) {
   if (phase !== "idle") return;
-  $("lessons").close();
   course = id;
   if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
   reset();
@@ -83,15 +90,10 @@ function bindLessons() {
     shortcut.textContent = ids.indexOf(id) + 1;
     const name = document.createElement("strong");
     name.textContent = lessons[id].name;
-    const goal = document.createElement("span");
-    goal.textContent = lessons[id].goal;
-    card.append(shortcut, name, goal);
+    card.append(shortcut, name);
+    card.disabled = false;
     card.onclick = () => choose(id);
   }
-  $("choose").onclick = () => {
-    $("lessons").showModal();
-    $("lessonCards").querySelector('[aria-pressed="true"]').focus();
-  };
   window.addEventListener("hashchange", () => {
     if (phase === "idle") choose(requestedCourse());
     else history.replaceState(null, "", "#" + course);
@@ -104,7 +106,11 @@ function reset() {
   keys.clear();
   armed = false;
   debt = 0;
-  f = physics.reset(course);
+  f = physics.reset(course, settings.rates);
+  session = null;
+  mistake = null;
+  focus = -1;
+  setClean(false);
   coach = isOrbit() ? new Coach() : new AcroCoach(course);
   showLesson();
   samples = [];
@@ -114,7 +120,7 @@ function reset() {
   notice = "";
   fpv = false;
   auto = false;
-  $("tilt").value = tilt;
+  $("sim").dataset.phase = phase;
   controls = zero;
 }
 function start(isDemo) {
@@ -137,13 +143,21 @@ function start(isDemo) {
   }
   reset();
   auto = isDemo;
-  $("tilt").value = auto ? 18 : tilt;
+  session = settings.session(auto);
+  instructor = new FlightGuide(course, session.rates, session.help);
+  for (const name of document.querySelectorAll("[data-axis]"))
+    name.classList.toggle("helped", !auto && session.help[+name.dataset.axis] > 0);
+  text("helpLevel", session.mode === "practice" ? "Помощь " + Math.round(session.strength * 100) + "%" : "");
+  text("pilotKey", auto ? "Демо" : "Твои стики");
+  document.activeElement?.blur();
   phase = "flight";
+  $("sim").dataset.phase = phase;
   fpv = !auto;
   last = performance.now();
   if (ctx) ctx.resume();
 }
 function review() {
+  const firstReview = phase === "flight";
   phase = "review";
   fpv = false;
   cursor = samples.length;
@@ -151,7 +165,14 @@ function review() {
   const completed = isOrbit() ? coach.laps >= 2 : coach.completed;
   const lesson = lessons[course];
   const result = isOrbit() ? coach.laps.toFixed(2) + " КРУГА" : completed ? "ЗАЧЁТ" : "ПОПЫТКА";
-  text("result", (auto ? "ДЕМО" : "ПОЛЁТ") + "   /   " + result);
+  const mode = auto
+    ? "ДЕМО"
+    : session.strength
+    ? "ПОМОЩЬ " + Math.round(session.strength * 100) + "%"
+    : "САМОСТОЯТЕЛЬНО";
+  text("result", mode + "   /   " + result);
+  if (firstReview) settings.result(course, session, completed, coach.score);
+  text("again", auto ? "Начать полёт" : "Ещё раз");
   text(
     "points",
     completed || coach.time || coach.stage
@@ -169,20 +190,23 @@ function review() {
     num.textContent = Math.round(value);
     $("breakdown").append(name, bar, num);
   });
-  const correction = findCorrection(samples, DT);
+  if (firstReview && !auto) mistake = incident(samples, DT, session.tilt);
+  const error = mistake;
+  $("cueMark").hidden = !error;
+  if (error) $("cueMark").style.left = (100 * error.index) / Math.max(1, samples.length - 1) + "%";
   const entry = samples.findIndex((s) => s.stage > 0 || s.laps > 0);
-  focus = auto ? entry : correction >= 0 ? correction : notice ? samples.length - 1 : entry;
+  focus = error?.index ?? (notice ? samples.length - 1 : entry);
   $("focus").hidden = focus < 0;
-  text("focus", !auto && correction >= 0 ? "К ошибке" : notice ? "К остановке" : "К трюку");
-  text(
-    "advice",
-    notice ||
-      (focus >= 0 && (auto || correction >= 0)
-        ? (auto ? "Вход в трюк" : "Подсказка") + " · " + (focus * DT).toFixed(1) + " с · " + samples[focus].hint
-        : completed
-        ? "Упражнение пройдено. Попробуй без подсказок."
-        : samples.at(-1)?.hint || lesson.steps[0]),
-  );
+  text("focusLabel", error ? "К ошибке" : notice ? "К остановке" : "К трюку");
+  $("advice").classList.toggle("correction", !!error);
+  const detail = error
+    ? (focus * DT).toFixed(2) + " с · " + error.title + (error.advice ? ". " + error.advice : "")
+    : completed
+    ? auto
+      ? "Посмотри вход в трюк на повторе или попробуй сам."
+      : "Упражнение пройдено."
+    : samples.at(-1)?.hint || lesson.steps[0];
+  text("advice", notice && notice !== error?.title ? notice + (error ? " " + detail : "") : detail);
   setClean(false);
   $("summary").showModal();
 }
@@ -204,7 +228,7 @@ function finish(msg = "") {
   }
 }
 function playback(at, onboard = false) {
-  $("summary").close();
+  if ($("summary").open) $("summary").close();
   phase = "replay";
   paused = false;
   $("seek").max = samples.length;
@@ -214,7 +238,7 @@ function playback(at, onboard = false) {
   f = samples[at].f;
 }
 function download() {
-  const data = telemetry(samples, DT, auto ? 18 : tilt, course);
+  const data = telemetry(samples, DT, session.tilt, course, session.rates, session.mode);
   const url = URL.createObjectURL(new Blob([data], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
@@ -224,7 +248,7 @@ function download() {
 }
 function flyTick() {
   time += DT;
-  if (auto) controls = demo(course, f, samples.length * DT);
+  if (auto) controls = zero;
   else if (pad.connected) {
     const value = pad.read();
     if (!value) {
@@ -245,8 +269,13 @@ function flyTick() {
       axis("KeyE", "KeyQ") * 0.22,
     ];
   }
-  // The first arm packet must have zero thrust. Record exactly what was sent.
+  const pilot = controls;
+  // Wait for the flight controller to arm. In manual mode every raw channel
+  // passes through unchanged, even if the recommendations are visible.
+  const recommendation = instructor.suggest(f, coach, pilot, DT);
   if (!armed) controls = zero;
+  else if (auto) controls = recommendation;
+  else if (session.mode === "practice") controls = mix(pilot, recommendation, session.help);
   f = physics.step(controls, true);
   if (!f.armed) {
     if (armed || time > 1.5) finish(armed ? "Моторы остановлены" : "Запуск заблокирован · " + physics.reason());
@@ -254,9 +283,9 @@ function flyTick() {
   }
   armed = true;
   if (!f.acro) return finish("Контроллер вышел из Acro. Перезапусти симулятор.");
-  if (isOrbit()) coach.update(metrics(f, auto ? 18 : tilt), DT);
-  else coach.update(f, controls, DT);
-  samples.push(record(f, controls, coach));
+  if (isOrbit()) coach.update(metrics(f, session.tilt), DT, controls, recommendation);
+  else coach.update(f, controls, DT, recommendation);
+  samples.push(record(f, controls, coach, auto ? controls : pilot, recommendation, session.help));
   cursor = samples.length;
   const [x, h, z] = f.pose;
   const distance = Math.hypot(x, isOrbit() ? z + 5 : z);
@@ -288,6 +317,7 @@ function flightStatus() {
   if (phase === "review") return "Разбор";
   if (phase === "replay") return paused ? "Пауза" : "Повтор ×0.65";
   if (auto) return "Демо";
+  if (session?.strength) return "По осям";
   return armed ? "В полёте" : "Старт";
 }
 
@@ -296,15 +326,33 @@ function render() {
   if (panel.dataset.phase !== phase) panel.dataset.phase = phase;
   const idle = phase === "idle",
     replaying = phase === "replay";
-  const sample = samples[Math.max(0, cursor - 1)],
-    m = metrics(f, auto ? 18 : tilt);
-  const [r, p, t, y] = idle ? controls : sample?.input || zero;
-  const place = (dot, x, y) => {
-    dot.style.left = 50 + x * 44 + "%";
-    dot.style.top = 50 - y * 44 + "%";
-  };
-  place(sticks[0], y, 2 * t - 1);
-  place(sticks[1], r, p);
+  const sample = samples[cursor - 1];
+  const tilt = session?.tilt ?? settings.tilt;
+  const m = metrics(f, tilt);
+  const input = sample?.input ?? controls;
+  const showTarget = !!sample && !auto && settings.markers;
+  const showOutput = !!sample && session.mode === "practice";
+  function place(dots, channels) {
+    const [r, p, t, y] = channels;
+    for (const [index, [x, v]] of [
+      [y, 2 * t - 1],
+      [r, p],
+    ].entries()) {
+      dots[index].style.left = 50 + x * 42 + "%";
+      dots[index].style.top = 50 - v * 42 + "%";
+    }
+  }
+  if (!idle) {
+    place(sticks, sample?.pilot ?? input);
+    for (const dot of targets) dot.hidden = !showTarget;
+    for (const dot of applied) dot.hidden = !showOutput;
+    if (showTarget) place(targets, sample.recommended);
+    if (showOutput) place(applied, input);
+    $("legend").hidden = !showTarget && !showOutput;
+    $("targetKey").hidden = !showTarget;
+    $("outputKey").hidden = !showOutput;
+    $("markers").hidden = auto;
+  }
   const progress = sample?.progress || 0;
   const loop = course === "powerloop";
   const heightTarget = sample?.target ?? lessons[course].entry;
@@ -321,30 +369,34 @@ function render() {
     text("aim", loop ? (sample?.gates || 0) + " / 2" : Math.round(sample?.turn || 0) + "°");
     text("laps", Math.round(progress * 100) + "%");
   }
-  text("throttle", Math.round(t * 100) + "%");
+  text("throttle", Math.round(input[2] * 100) + "%");
   text("score", sample?.score ? String(Math.round(sample.score)) : "—");
   $("progress").style.width = progress * 100 + "%";
   text("status", flightStatus());
   text("battery", f.voltage.toFixed(1) + " V");
-  text("degrees", (auto ? 18 : tilt) + "°");
-  text("padLabel", pad.connected ? "USB" : "Пульт USB");
+  text("padLabel", pad.connected ? "USB-пульт" : "Клавиатура");
+  text("padAction", pad.connected ? "Настроить" : "Подключить пульт");
   $("pad").classList.toggle("connected", pad.connected);
   $("pace").hidden = replaying;
   text("viewLabel", fpv ? "FPV" : "Обзор");
-  text("flyLabel", idle ? "Начать полёт" : replaying ? "К разбору" : "Стоп");
-  $("choose").hidden = $("demo").hidden = !idle;
+  text("stopLabel", replaying ? "К разбору" : "Стоп");
   $("pause").hidden = $("scrub").hidden = !replaying;
   if (replaying) {
     text("pause", paused ? "Дальше" : "Пауза");
     $("seek").value = cursor;
     text("clock", ((cursor - 1) * DT).toFixed(1) + " с");
   }
-  for (const id of ["tilt", "pad", "help"]) $(id).disabled = !idle;
   $("guides").setAttribute("aria-pressed", String(guides));
   $("cross").hidden = !fpv;
-  const warning = notice || (pad.connected && t > 0.03 ? "Опусти газ до минимума" : "");
-  text("hint", idle ? warning : guides ? sample?.hint || "Включаем моторы…" : "");
-  draw(f, fpv, guides, auto ? 18 : tilt, samples, cursor, course);
+  if (idle) {
+    const warning = notice || (pad.connected && input[2] > 0.03 ? "Опусти газ до минимума" : "");
+    text("preflight", warning);
+  } else {
+    const near = replaying && mistake && cursor - 1 >= focus && cursor - 1 <= Math.max(mistake.peak, focus + 0.65 / DT);
+    $("hint").classList.toggle("correction", !!near);
+    text("hint", guides ? (near ? mistake.title : sample?.hint || "Включаем моторы…") : "");
+  }
+  draw(f, fpv, idle || guides, tilt, samples, cursor, course);
 }
 let last = 0,
   debt = 0;
@@ -389,6 +441,7 @@ function setClean(clean) {
 }
 function bind() {
   $("fly").onclick = () => start(false);
+  $("stop").onclick = () => finish();
   $("demo").onclick = () => start(true);
   bindLessons();
   $("pace").onclick = () => {
@@ -400,13 +453,20 @@ function bind() {
   $("view").onclick = () => {
     fpv = !fpv;
   };
-  $("tilt").oninput = () => {
-    tilt = +$("tilt").value;
-  };
   $("guides").onclick = () => {
     guides = !guides;
   };
-  $("again").onclick = $("reset").onclick = reset;
+  $("menu").onclick = $("reset").onclick = reset;
+  $("again").onclick = () => {
+    $("summary").close();
+    phase = "idle";
+    start(false);
+    if (phase === "idle") {
+      const warning = notice;
+      reset();
+      notice = warning;
+    }
+  };
   $("replay").onclick = () => playback(0);
   $("focus").onclick = () => playback(Math.max(0, focus - 1 / DT), true);
   $("pause").onclick = () => {
@@ -419,7 +479,10 @@ function bind() {
     f = samples[cursor - 1].f;
   };
   $("export").onclick = download;
-  $("summary").oncancel = reset;
+  $("summary").oncancel = (e) => {
+    e.preventDefault();
+    reset();
+  };
   $("help").onclick = () => $("guide").showModal();
   $("pad").onclick = () => {
     notice = "";
@@ -447,17 +510,17 @@ function bind() {
     $("full").setAttribute("aria-label", $("full").title);
   });
   $("hud").onclick = () => setClean(!$("sim").classList.contains("clean"));
-  const shortcuts = {
-    Space: "fly",
-    KeyD: "demo",
-    KeyR: "reset",
-    KeyH: "help",
+  const shared = { KeyL: "pace" };
+  const before = { ...shared, Space: "fly", KeyD: "demo", KeyH: "help", KeyJ: "pad", KeyT: "markers" };
+  const during = {
+    ...shared,
+    Space: "stop",
     KeyG: "guides",
     KeyC: "view",
-    KeyM: "choose",
-    KeyL: "pace",
-    KeyJ: "pad",
     KeyU: "hud",
+    KeyR: "reset",
+    KeyM: "reset",
+    KeyT: "markers",
   };
   window.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -465,30 +528,33 @@ function bind() {
     if ($("summary").open && !event.repeat) {
       if (code === "KeyP") $("replay").click();
       if (code === "KeyB" && focus >= 0) $("focus").click();
-      if (code === "KeyR") reset();
-      return;
-    }
-    if (phase === "idle" && (!modal() || $("lessons").open) && /^Digit[1-4]$/.test(code)) {
-      if (!event.repeat) choose(ids[Number(code.at(-1)) - 1]);
+      if (code === "KeyR" || code === "KeyM") reset();
       return;
     }
     if (modal()) return;
+    if (phase === "idle") {
+      if (/^Digit[1-4]$/.test(code)) {
+        if (!event.repeat) choose(ids[Number(code.at(-1)) - 1]);
+        return;
+      }
+      if (code === "KeyM") $("lessonCards").querySelector('[aria-pressed="true"]').focus();
+      if (code === "BracketLeft" || code === "BracketRight") settings.adjustTilt(code === "BracketLeft" ? -2 : 2);
+      if (event.target.matches('input[type="checkbox"]') && code === "Space") return;
+    }
     if (code === "Escape") setClean(false);
+    if (phase === "replay" && code === "KeyB" && focus >= 0 && !event.repeat) {
+      $("focus").click();
+      return;
+    }
     if (phase === "replay" && code === "KeyP" && !event.repeat) {
       review();
       return;
     }
-    if (phase === "idle" && (code === "BracketLeft" || code === "BracketRight")) {
-      tilt = clamp(tilt + (code === "BracketLeft" ? -2 : 2), 0, 55);
-      $("tilt").value = tilt;
-      return;
-    }
     if (event.target.matches('input[type="range"]:enabled') && code.startsWith("Arrow")) return;
-    if (shortcuts[code] || code.startsWith("Arrow")) event.preventDefault();
+    const button = (phase === "idle" ? before : during)[code];
+    if (button || (phase !== "idle" && code.startsWith("Arrow"))) event.preventDefault();
     keys.add(code);
-    if (event.repeat) return;
-    const button = $(shortcuts[code]);
-    if (button && !button.hidden) button.click();
+    if (!event.repeat && button && !$(button).hidden) $(button).click();
   });
   window.addEventListener("keyup", (event) => keys.delete(event.code));
   function leave() {
@@ -507,7 +573,7 @@ try {
   reset();
   bind();
   $("led").classList.add("live");
-  $("choose").disabled = $("fly").disabled = $("demo").disabled = false;
+  $("fly").disabled = $("demo").disabled = false;
   requestAnimationFrame(tick);
 } catch (err) {
   fail(err);
@@ -515,8 +581,10 @@ try {
 function fail(err) {
   setClean(false);
   $("led").classList.remove("live");
-  $("choose").disabled = $("fly").disabled = $("demo").disabled = true;
+  $("fly").disabled = $("demo").disabled = true;
   text("status", "Ошибка");
-  text("hint", "Проверь WebGL 2 и WebAssembly и обнови страницу. " + err.message);
+  const message = "Проверь WebGL 2 и WebAssembly и обнови страницу. " + err.message;
+  text("hint", message);
+  text("preflight", message);
   console.error(err);
 }

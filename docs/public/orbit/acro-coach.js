@@ -59,7 +59,9 @@ export class AcroCoach {
   gates = 0;
   stable = 0;
   direction = 0;
+  startingRoll = false;
   maxDrift = 0;
+  invertedThrust = 0;
   maxHeightError = 0;
   hint = "";
   warning = false;
@@ -68,13 +70,16 @@ export class AcroCoach {
   get score() {
     return this.scores.reduce((a, b) => a + b) / 4;
   }
-  tip(message, warning = false) {
+  tip(message, warning = false, axis = null) {
+    this.axis = axis;
     this.hint = message;
     this.warning = warning;
   }
-  fail(message) {
+  fail(message, axis = null) {
     this.failed = message;
-    this.tip(message, true);
+    // Never retain full exit credit after a crash or a failed recovery.
+    this.scores[3] = 0;
+    this.tip(message, true, axis);
   }
   advance(stage) {
     this.stage = stage;
@@ -88,7 +93,8 @@ export class AcroCoach {
       this.tip("Выход стабилен");
     }
   }
-  update(frame, input, dt) {
+  update(frame, input, dt, recommendation) {
+    this.targetGas = recommendation?.[2];
     if (this.completed || this.failed) return;
     const m = observe(frame);
     const p = this.previous;
@@ -107,6 +113,9 @@ export class AcroCoach {
       this.roll += delta.roll * this.direction;
       this.pull += delta.pull;
       this.time += dt;
+      // High thrust while fully inverted can spoil a manoeuvre even when
+      // the pilot recovers by the final sample. Ignore short transitions.
+      if (m.up < -0.65 && input[2] > 0.25) this.invertedThrust += (input[2] - 0.25) * dt;
       if (this.time > 12) {
         if (this.id === "roll" && this.stage === 3)
           return this.fail("Выровняй коптер на выходе и удержи исходный курс и высоту.");
@@ -130,7 +139,15 @@ export class AcroCoach {
         this.entry = this.sinceLevel > 1 ? p : this.level;
         this.advance(1);
       } else {
-        if (this.level && bank >= 22 && m.bank * input[0] > 0)
+        // A small bank on the approach is a correction, not a cue to cut thrust.
+        this.startingRoll =
+          !!this.level &&
+          bank > 35 &&
+          (bank - Math.abs(p.bank)) / dt > 170 &&
+          m.bank * input[0] > 0 &&
+          Math.abs(m.h - this.target) < 1 &&
+          -m.vz > 2;
+        if (this.startingRoll)
           return this.tip(this.id === "roll" ? "Удерживай Roll в одну сторону" : "Roll · остановись на 180°");
         const predicted = m.h + 0.32 * m.vy;
         if (m.up < 0.73) return this.tip("Выровняй коптер перед входом", true);
@@ -158,20 +175,23 @@ export class AcroCoach {
       quality(this.maxDrift, 25),
       this.stage === 3 ? quality(Math.hypot(m.h - this.entry.h, m.vy * 0.35), 1) : 0,
     ];
-    if (this.roll > 427) return this.fail("Перекрут. Отпусти Roll чуть раньше полного оборота.");
+    this.scores[1] = Math.min(this.scores[1], quality(this.invertedThrust, 0.06));
+    if (this.roll > 427) return this.fail("Перекрут. Отпусти Roll чуть раньше полного оборота.", 0);
     if (this.roll < 0 || (this.stage < 3 && this.time > 5))
-      return this.fail("Оборот не замкнулся. Удерживай Roll в одну сторону до горизонта.");
+      return this.fail("Оборот не замкнулся. Удерживай Roll в одну сторону до горизонта.", 0);
     if (this.stage < 3) {
-      if (m.up < -0.25 && input[2] > 0.18) return this.tip("Газ − · убери тягу в перевороте", true);
+      if (m.up < -0.25 && input[2] > 0.18) return this.tip("Газ − · убери тягу в перевороте", true, 2);
       if (this.roll > 265) return this.tip("Готовься вернуть Roll в центр");
       return this.tip("Roll · " + (this.direction > 0 ? "вправо" : "влево") + " до полного оборота");
     }
     const aligned = m.up > 0.82 && turn < 25 && error < 24;
-    if (this.roll > 380) this.tip("Верни крен назад", true);
+    if (this.roll > 380) this.tip("Верни крен назад", true, 0);
     else if (this.roll < 336) this.tip("Доверни Roll до горизонта");
     else if (!aligned) this.tip("Выровняйся на исходном курсе", true);
-    else if (m.vy < -1.5) this.tip("Газ + · останови снижение", true);
-    else if (m.vy > 1.5) this.tip("Газ − · останови набор", true);
+    else if (m.vy < -1.5 && (this.targetGas == null || input[2] < this.targetGas - 0.025))
+      this.tip("Газ + · останови снижение", true, 2);
+    else if (m.vy > 1.5 && (this.targetGas == null || input[2] > this.targetGas + 0.025))
+      this.tip("Газ − · останови набор", true, 2);
     else this.tip("Держи курс и высоту");
     this.settle(aligned && Math.abs(m.vy) < 2, dt);
   }
@@ -187,26 +207,28 @@ export class AcroCoach {
     if (this.stage === 3 && this.pull > 118 && m.up > 0.65 && turn > 135) this.advance(4);
     this.progress = clamp(Math.min(this.roll, 180) / 450 + this.pull / 300, 0, 0.96);
     if (this.roll > 245 || this.roll < 0)
-      return this.fail("Останови Roll после полубочки. Затем потяни Pitch на себя.");
-    if (this.pull < -40 || this.pull > 235) return this.fail("После полубочки тяни Pitch на себя до обратного курса.");
+      return this.fail("Останови Roll после полубочки. Затем потяни Pitch на себя.", 0);
+    if (this.pull < -40 || this.pull > 235)
+      return this.fail("После полубочки тяни Pitch на себя до обратного курса.", 1);
     if (this.stage === 1) return this.tip("Roll · остановись на 180°");
     if (this.stage === 2) {
-      if (input[2] > 0.3 && this.pull < 25) return this.tip("Газ − · не разгоняй снижение", true);
+      if (input[2] > 0.3 && this.pull < 25) return this.tip("Газ − · не разгоняй снижение", true, 2);
       return this.tip("Roll в центр · Pitch на себя");
     }
     this.target = 4;
     if (this.stage === 3) {
-      if (m.h + 0.3 * m.vy < 2.5) return this.tip("Подними нос · выходи из пикирования", true);
+      if (m.h + 0.3 * m.vy < 2.5) return this.tip("Подними нос · выходи из пикирования", true, 1);
       return this.tip("Тяни Pitch · добавляй тягу на выходе");
     }
     const loss = this.entry.h - m.h;
     const exitSpeed = m.vz * Math.cos(this.entry.yaw) - m.vx * Math.sin(this.entry.yaw);
-    this.scores[1] = quality(loss - 5, 2.4);
+    this.scores[1] = Math.min(quality(loss - 5, 2.4), quality(this.invertedThrust, 0.06));
     this.scores[2] = quality(180 - turn, 22);
     this.scores[3] = quality(Math.hypot(m.h - 4, m.vy * 0.3), 1.6);
     const aligned = turn > 152 && m.up > 0.78 && Math.abs(this.roll - 180) < 35;
     if (!aligned) this.tip("Выровняй крен и держи обратный курс", true);
-    else if (m.vy < -2) this.tip("Газ + · останови снижение", true);
+    else if (m.vy < -2 && (this.targetGas == null || input[2] < this.targetGas - 0.025))
+      this.tip("Газ + · останови снижение", true, 2);
     else if (exitSpeed < 1) this.tip("Наклони нос · лети обратно");
     else this.tip("Удерживай обратный курс");
     this.settle(aligned && exitSpeed > 1 && loss > 1 && Math.abs(m.vy) < 2.5, dt);
@@ -217,7 +239,7 @@ export class AcroCoach {
     if (!this.stage) {
       if (!pass?.inbound) {
         if (m.h + 0.3 * m.vy < 1.6) return this.tip("Газ + · поднимись на 2 м");
-        if (m.h + 0.3 * m.vy > 2.6) return this.tip("Газ − · опустись к середине ворот", true);
+        if (m.h + 0.3 * m.vy > 2.6) return this.tip("Газ − · опустись к середине ворот", true, 2);
         if (Math.abs(m.x) > 0.85)
           return this.tip(m.x > 0 ? "Сместись влево к центру" : "Сместись вправо к центру", true);
         return this.tip("Разгонись и пройди через ворота");
@@ -236,16 +258,16 @@ export class AcroCoach {
     this.inverted ||= this.pull > 120 && m.up < -0.55;
     this.dive ||= this.inverted && this.pull > 220 && m.forward[1] < -0.64 && m.vy < -0.5;
     if (this.pull < -65 || this.pull > 440)
-      return this.fail("Собери одну петлю. Тяни Pitch на себя и остановись у горизонта.");
+      return this.fail("Собери одну петлю. Тяни Pitch на себя и остановись у горизонта.", 1);
     if (pass && !pass.inbound) {
       if (this.stage !== 1 || pass.h < gate.height + gate.thickness + 0.15 || Math.abs(pass.x) > gate.halfWidth) {
         return this.fail("Пройди над перекладиной по линии ворот. Дай больше тяги в начале петли.");
       }
       // The upper crossing must be part of the pitch rotation. This rejects
       // an upright return over the gate followed by an unrelated backflip.
-      if (this.pull < 85) return this.fail("Начни тянуть Pitch раньше. Верх петли должен пройти над воротами.");
+      if (this.pull < 85) return this.fail("Начни тянуть Pitch раньше. Верх петли должен пройти над воротами.", 1);
       if (this.pull > 275 || m.up > 0.4)
-        return this.fail("Распредели вращение так, чтобы пройти верх петли над воротами.");
+        return this.fail("Распредели вращение так, чтобы пройти верх петли над воротами.", 1);
       this.advance(2);
     }
     if (pass?.inbound) {
@@ -258,7 +280,7 @@ export class AcroCoach {
       this.scores[3] = centering();
     }
     this.progress = this.stage === 3 ? 0.96 : 0.15 + 0.73 * clamp(this.pull / 360, 0, 1);
-    this.scores[1] = this.stage >= 2 ? quality(this.apex - 8.5, 3) : 0;
+    this.scores[1] = this.stage >= 2 ? Math.min(quality(this.apex - 8.5, 3), quality(this.invertedThrust, 0.06)) : 0;
     this.scores[2] = quality(Math.hypot(this.maxDrift, this.roll / 25), 1.5);
     if (this.stage === 3) {
       this.tip("Выровняйся за воротами");
@@ -266,11 +288,12 @@ export class AcroCoach {
     }
     if (this.stage === 1 && m.s < gate.distance + 4 && this.pull < 15) return this.tip("Пролети ещё немного прямо");
     if (this.pull < 90) return this.tip("Газ + · плавно тяни Pitch на себя");
-    if (!this.dive && this.pull < 240) return this.tip("Газ − · продолжай петлю назад", m.up < -0.45 && input[2] > 0.2);
+    if (!this.dive && this.pull < 240)
+      return this.tip("Газ − · продолжай петлю назад", m.up < -0.45 && input[2] > 0.2, 2);
     if (this.pull < 308) return this.tip("Подними нос · восстанови тягу");
     if (Math.abs(m.x) > 0.85) return this.tip(m.x > 0 ? "Сместись влево" : "Сместись вправо", true);
-    if (m.h + 0.3 * m.vy < 1.4) return this.tip("Газ + · удержи высоту", true);
-    if (m.h + 0.3 * m.vy > 3) return this.tip("Снизься к центру ворот", true);
+    if (m.h + 0.3 * m.vy < 1.4) return this.tip("Газ + · удержи высоту", true, 2);
+    if (m.h + 0.3 * m.vy > 3) return this.tip("Снизься к центру ворот", true, 2);
     this.tip("Снова лети через проём");
   }
 }

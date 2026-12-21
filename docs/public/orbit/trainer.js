@@ -42,25 +42,40 @@ export function cue({ h, r, speed, vy, dr, aim, y, dx, up, peak }) {
   return "Держи темп";
 }
 
+// Tolerances also set the relative weight of incidents in the replay.
+export function orbitErrors({ h, r, aim, speed }) {
+  return [(h - 2) / 0.3, (r - 5) / 0.5, aim / 8, (speed - 4) / 0.65];
+}
 export class Coach {
   laps = 0;
   time = 0;
   scores = [0, 0, 0, 0];
+  mean = [0, 0, 0, 0];
+  worst = [0, 0, 0, 0];
+  cruise = false;
   hint = "";
   candidate = "";
   delay = 0;
   get score() {
     return this.scores.reduce((a, b) => a + b) / 4;
   }
-  update(m, dt) {
-    const next = cue(m);
+  update(m, dt, input, target) {
+    let next = cue(m);
+    // When the pilot has already compensated, the vertical speed takes time to follow.
+    const add = next.startsWith("Газ +");
+    const cut = next.startsWith("Газ −");
+    if (input && target && (add || cut) && (add ? input[2] >= target[2] - 0.008 : input[2] <= target[2] + 0.008)) {
+      next = "Стабилизируй высоту на 2 м";
+    }
     if (this.candidate !== next) {
       this.candidate = next;
       this.delay = 0;
     }
     this.delay += dt;
-    if (!this.hint || this.delay >= 0.14) this.hint = next;
-    const { h, r, speed, aim, nx, nz } = m;
+    const vertical =
+      ((add || cut) && Math.abs(m.vy) > 0.35) || this.hint.startsWith("Газ") || next === "Уменьши наклон";
+    if (!this.hint || this.delay >= (vertical ? 0.02 : 0.14)) this.hint = next;
+    const { h, r, speed, nx, nz } = m;
     const delta = this.prev
       ? Math.atan2(nx * this.prev.nz - nz * this.prev.nx, nx * this.prev.nx + nz * this.prev.nz)
       : 0;
@@ -69,14 +84,24 @@ export class Coach {
       this.laps = 0;
       this.time = 0;
       this.scores.fill(0);
+      this.mean.fill(0);
+      this.worst.fill(0);
+      this.cruise = false;
       return;
     }
     if (!this.time && (Math.abs(h - 2) > 0.55 || Math.abs(r - 5) > 0.8 || speed < 0.8)) return;
     this.laps = clamp(this.laps + delta / (2 * Math.PI), 0, 2);
     this.time += dt;
-    const errors = [(h - 2) / 0.3, (r - 5) / 0.5, aim / 8, (speed - 4) / 0.65];
-    errors.forEach((v, i) => {
-      this.scores[i] += ((100 / (1 + 0.25 * v * v) - this.scores[i]) * dt) / this.time;
+    // Allow acceleration and framing on entry, but not indefinitely at low speed.
+    this.cruise ||= speed >= 3.4 || this.time >= 2.6;
+    orbitErrors(m).forEach((v, i) => {
+      const quality = 100 / (1 + 0.25 * v * v);
+      this.mean[i] += ((quality - this.mean[i]) * dt) / this.time;
+      // Preserve brief large losses without charging twice for small corrections.
+      if (i < 2 || this.cruise) this.worst[i] = Math.max(this.worst[i], Math.abs(v));
+      const peak = Math.max(0, this.worst[i] - 0.45);
+      const ceiling = 100 / (1 + 0.6 * peak * peak);
+      this.scores[i] = Math.min(this.mean[i], 0.25 * this.mean[i] + 0.75 * ceiling);
     });
   }
 }

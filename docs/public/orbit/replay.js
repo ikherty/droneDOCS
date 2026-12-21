@@ -1,48 +1,145 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { metrics } from "./trainer.js";
+import { metrics, orbitErrors } from "./trainer.js";
+import { rateTypes, preset } from "./rates.js";
 
-// Freeze the coach's progress alongside the pose so scrubbing never shows the final state.
-export function record(f, input, coach) {
+// Keep the pilot, recommendation, actual Betaflight input and coaching state
+// together. A replay must not re-run a controller or use the latest settings.
+export function record(f, input, coach, pilot = input, recommended = null, help = null) {
   const { hint, score, laps, stage, warning, progress, roll, pull, gates, target, turn } = coach;
-  const sample = { f, input, hint, score };
-  if (laps !== undefined) return { ...sample, laps, progress: laps / 2 };
-  return { ...sample, stage, warning, progress, roll, pull, gates, target, turn: turn ?? 0 };
+  const sample = { f, input, hint, score, pilot, recommended, help };
+  if (laps !== undefined) return { ...sample, laps, progress: laps / 2, cruise: coach.cruise };
+  return {
+    ...sample,
+    stage,
+    warning,
+    progress,
+    roll,
+    pull,
+    gates,
+    target,
+    turn: turn ?? 0,
+    axis: coach.axis,
+    failed: !!coach.failed,
+  };
 }
 
-// Prefer sustained coaching during the scored part. For a missed entry, show the approach.
-export function findCorrection(samples, dt) {
-  const scored = samples.some((s) => s.stage ?? s.score > 0);
-  let start = 0,
-    best = -1,
-    duration = 0.3;
+// Trace a measured deviation back to a preceding stick movement. Only report
+// an input if it is sustained, recent and (for height) in the right direction.
+function onset(samples, start, dt, axis, sign) {
+  let first = start,
+    held = 0;
+  for (let i = start; i > 0 && (start - i) * dt <= 0.55; --i) {
+    const { input, recommended } = samples[i];
+    if (!recommended || !input) break;
+    const delta = input[axis] - recommended[axis];
+    if ((sign ? sign * delta : Math.abs(delta)) > (axis === 2 ? 0.035 : 0.14)) {
+      held += dt;
+      if (held >= 0.04) first = i;
+    } else {
+      if (held >= 0.04) break;
+      held = 0;
+    }
+  }
+  return first;
+}
+
+function orbitIncident(samples, dt, tilt) {
+  const active = [];
+  let best = null;
+  const scored = samples.some((s) => s.score > 0);
+  let reachedHeight = false;
   for (let i = 0; i < samples.length; i++) {
     const s = samples[i];
-    if (
-      (scored ? !(s.stage ?? s.score) : s.f.pose[1] < 0.3) ||
-      s.warning === false ||
-      !s.hint ||
-      s.hint === "Держи темп"
-    ) {
+    // Include the frame that breaks a lap, even though its score is reset.
+    // A normal climb through the first metres is not an altitude loss.
+    reachedHeight ||= s.f.pose[1] >= 1.95 || (s.f.pose[1] > 0.5 && s.f.pose[8] < -0.6);
+    if (scored ? !s.score && !samples[i - 1]?.score : !reachedHeight) {
+      active.length = 0;
+      continue;
+    }
+    const m = metrics(s.f, tilt);
+    const errors = orbitErrors(m);
+    for (let k = 0; k < 4; k++) {
+      const magnitude = Math.abs(errors[k]);
+      if ((k >= 2 && !(s.cruise || samples[i - 1]?.cruise)) || magnitude < (k === 0 ? 0.5 : 1)) {
+        active[k] = null;
+        continue;
+      }
+      const event = (active[k] ??= { start: i, peak: i, magnitude: 0 });
+      if (magnitude > event.magnitude) {
+        event.magnitude = magnitude;
+        event.peak = i;
+      }
+      const duration = (i + 1 - event.start) * dt;
+      if (duration < 0.05 && magnitude < 2) continue;
+      const weight = event.magnitude * (1 + 0.2 * Math.min(duration, 1.5));
+      if (!best || weight > best.weight) best = { ...event, weight, k };
+    }
+  }
+  if (!best) return null;
+  const { start, peak, k } = best;
+  const m = metrics(samples[peak].f, tilt);
+  const axis = [2, 1, Math.abs(m.dx) > Math.abs(m.y) ? 3 : 1, 0][k];
+  const index = onset(samples, start, dt, axis, k === 0 ? Math.sign(m.h - 2) : 0);
+  let title, advice;
+  if (k === 0) {
+    title = "Высота " + m.h.toFixed(2) + " м вместо 2 м";
+    if (m.h > 2) advice = "Чуть раньше убери газ.";
+    else if (m.peak > 0.95 || m.up[1] < 0.65) advice = "Уменьши наклон, чтобы остановить снижение.";
+    else advice = "Добавь тягу до начала просадки.";
+    if (index < start) title = "Газ " + Math.round(samples[index].input[2] * 100) + "% → " + title.toLowerCase();
+  } else if (k === 1) {
+    title = "Радиус " + m.r.toFixed(1) + " м вместо 5 м";
+    advice = m.r > 5 ? "Раньше наклонись к столбу." : "Уменьши наклон к столбу.";
+  } else if (k === 2) {
+    title = "Метка в " + Math.round(m.aim) + "° от центра";
+    advice = axis === 3 ? (m.dx >= 0 ? "Поверни вправо." : "Поверни влево.") : m.y > 0 ? "Подними нос." : "Опусти нос.";
+  } else {
+    title = "Скорость " + m.speed.toFixed(1) + " м/с вместо 4 м/с";
+    advice = m.speed < 4 ? "Добавь крен вправо." : "Уменьши крен вправо.";
+  }
+  return { index, peak, title, advice };
+}
+
+export function incident(samples, dt, tilt = 18) {
+  if (samples[0]?.laps !== undefined) return orbitIncident(samples, dt, tilt);
+  const scored = samples.some((s) => s.stage ?? s.score > 0);
+  let start = 0,
+    best = null;
+  for (const [i, s] of samples.entries()) {
+    if (!s.warning || (!s.failed && scored && !(s.stage ?? s.score))) {
       start = i + 1;
       continue;
     }
     if (s.hint !== samples[start].hint) start = i;
-    const length = (i - start + 1) * dt;
-    if (length > duration) {
-      duration = length;
-      best = start;
-    }
+    const duration = (i + 1 - start) * dt;
+    // A collision or invalid rotation always outweighs a long approach.
+    if (!s.failed && duration < 0.08) continue;
+    const weight = s.failed ? 10 : 1 + Math.min(duration, 1) + Math.abs(s.f?.pose[8] ?? 0) * 0.2;
+    if (best && best.weight >= weight) continue;
+    const index = s.axis == null ? start : onset(samples, start, dt, s.axis, 0);
+    best = { index, peak: i, weight, title: s.hint, advice: "" };
   }
   return best;
 }
 
-export function telemetry(samples, dt, tilt, course = "orbit") {
+export function findCorrection(samples, dt, tilt) {
+  return incident(samples, dt, tilt)?.index ?? -1;
+}
+
+export function telemetry(samples, dt, tilt, course = "orbit", profile = preset(), mode = "manual") {
   const orbit = course === "orbit";
   const extra = orbit
     ? "radius_m,tangent_m_s,aim_deg,battery_v,motor_max,laps"
     : "battery_v,motor_max,roll_deg,pitch_back_deg,heading_change_deg,passes,stage,progress,trick";
+  const channels = ["roll", "pitch", "throttle", "yaw"];
+  const training = ["pilot", "target", "assist"].flatMap((prefix) => channels.map((ch) => prefix + "_" + ch));
+  const rates = ["roll", "pitch", "yaw"].flatMap((ch) => [ch + "_rc_rate", ch + "_srate", ch + "_expo"]);
   const rows = [
-    "t_s,x_m,height_m,z_m,qx,qy,qz,qw,vx,vy,vz,roll,pitch,throttle,yaw,camera_deg," + extra + ",score,hint",
+    "t_s,x_m,height_m,z_m,qx,qy,qz,qw,vx,vy,vz,roll,pitch,throttle,yaw,camera_deg," +
+      extra +
+      "," +
+      [...training, "mode", "rates_type", ...rates, "score", "hint"].join(","),
   ];
   samples.forEach((s, i) => {
     const { f, input, score, hint } = s;
@@ -53,7 +150,15 @@ export function telemetry(samples, dt, tilt, course = "orbit") {
     } else {
       fields.push(f.voltage, f.peak, s.roll, s.pull, s.turn, s.gates, s.stage, s.progress, course);
     }
-    fields.push(score);
+    fields.push(
+      ...(mode === "demo" ? ["", "", "", ""] : s.pilot ?? input),
+      ...(s.recommended ?? ["", "", "", ""]),
+      ...(s.help ?? [0, 0, 0, 0]),
+      mode,
+      rateTypes[profile.type].name,
+      ...profile.axes.flat(),
+      score,
+    );
     rows.push(
       fields.map((v) => (typeof v === "number" ? v.toFixed(5) : v)).join(",") + ',"' + hint.replaceAll('"', '""') + '"',
     );
