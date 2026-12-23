@@ -448,6 +448,28 @@ function setClean(clean) {
   $("hud").setAttribute("aria-label", $("hud").title);
   $("hud").setAttribute("aria-pressed", String(clean));
 }
+// A click on the backdrop closes a dialog as Escape does, unless it holds
+// edits that are not applied yet (data-edited, cleared when they are).
+function dismissable(dialog) {
+  let outside = false;
+  const beyond = (e) => {
+    const r = dialog.getBoundingClientRect();
+    return (
+      e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+    );
+  };
+  const edited = () => (dialog.dataset.edited = "");
+  dialog.addEventListener("input", edited);
+  dialog.addEventListener("change", edited);
+  dialog.addEventListener("submit", () => delete dialog.dataset.edited);
+  dialog.addEventListener("close", () => delete dialog.dataset.edited);
+  // A text selection that ends on the backdrop is not a click on it.
+  dialog.addEventListener("pointerdown", (e) => (outside = beyond(e)));
+  dialog.addEventListener("click", (e) => {
+    if (!outside || !beyond(e) || "edited" in dialog.dataset) return;
+    if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+  });
+}
 function bind() {
   $("fly").onclick = () => start(false);
   $("stop").onclick = () => finish();
@@ -499,6 +521,7 @@ function bind() {
     pad.update();
   };
   document.querySelectorAll(".close").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
+  document.querySelectorAll("dialog").forEach(dismissable);
   $("audio").onclick = async () => {
     if (!ctx) {
       ctx = new AudioContext();

@@ -473,9 +473,12 @@ dialog::backdrop {
   backdrop-filter: blur(5px);
 }
 .close {
-  position: absolute;
-  right: 14px;
-  top: 14px;
+  /* Stays in the corner while the dialog scrolls. */
+  position: sticky;
+  top: -14px;
+  z-index: 1;
+  float: right;
+  margin: -14px -14px 0 12px;
   font-size: 22px;
 }
 p,
@@ -764,6 +767,10 @@ progress {
   }
   dialog {
     padding: 18px;
+  }
+  .close {
+    top: -10px;
+    margin: -10px -10px 0 10px;
   }
   h2 {
     font-size: 23px;

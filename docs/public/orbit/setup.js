@@ -136,7 +136,10 @@ export function setup() {
     openDraft(rates, tilt, markers);
     $("tuning").showModal();
   };
-  $("defaults").onclick = () => openDraft(preset(), 18, true);
+  $("defaults").onclick = () => {
+    openDraft(preset(), 18, true);
+    $("tuning").dataset.edited = "";
+  };
   $("rateForm").onsubmit = (e) => {
     e.preventDefault();
     const profile = draft();

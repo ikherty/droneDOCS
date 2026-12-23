@@ -124,6 +124,8 @@ export function garage(host) {
   // After Betaflight changed: keep a snapshot for the next visit, take over
   // the rates the trainer can edit and rescale the guide's throttle.
   function settle(physics, report) {
+    // Applied: a click beside the dialog may close it again.
+    delete $("quad").dataset.edited;
     const lines = [report.trim()];
     const snapshot = physics.cli("diff all");
     if (snapshot) store(bfKey(config), snapshot);
