@@ -34,7 +34,7 @@ const empty = "Paste the output of diff all or CLI commands.",
   importError = "Could not import the diff. Paste the output of diff all or dump.",
   demoWarning =
     "The demos and hints are tuned on the Freestyler 5″. On another quad the coach rescales throttle to its hover point but may not manage the trick.";
-const bfKey = (config) => "betaflight:" + (config.json ? "custom" : config.file);
+const bfKey = (config) => "betaflight:" + (config.json ? "custom:" : "") + config.file;
 
 // `host`: { idle(), flying(), physics (get/set), rates(profile) } from app.js.
 // Setting physics resets the trainer, so it waits until no flight or review runs.
@@ -253,9 +253,8 @@ export function garage(host) {
       try {
         result = await build(config);
       } catch (error) {
+        // Fly the default this time; the saved quad stays for the next visit.
         console.warn(error);
-        store("quad", null);
-        store(bfKey(config), null);
         config = { file: defaultQuad };
         result = await build(config);
       }
