@@ -14,8 +14,9 @@
     { "name": "ROOMS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "JOINS", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
   ],
+  // raw.githack.com serves the pull request previews.
   "vars": {
-    "TRAINER_ORIGINS": "https://propwashservice.com http://localhost:* http://127.0.0.1:*",
+    "TRAINER_ORIGINS": "https://propwashservice.com https://raw.githack.com http://localhost:* http://127.0.0.1:*",
     "CONFIGURATOR_ORIGINS": "https://app.betaflight.com https://*.app.betaflight.com http://localhost:* http://127.0.0.1:*"
   }
 }
