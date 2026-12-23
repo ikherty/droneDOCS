@@ -1,7 +1,7 @@
 import { defineConfig } from "vitepress";
-import { shared } from "./shared";
-import { en } from "./en";
-import { ru } from "./ru";
+import { shared } from "./shared.ts";
+import { en } from "./en.ts";
+import { ru } from "./ru.ts";
 
 export default defineConfig({
   ...shared,

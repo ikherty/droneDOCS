@@ -11,7 +11,6 @@ export const shared = defineConfig({
   ignoreDeadLinks: true,
   lastUpdated: true,
   cleanUrls: true,
-  metaChunk: true,
 
   transformPageData(pageData) {
     // 1. Meta Description

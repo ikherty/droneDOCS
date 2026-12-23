@@ -1,7 +1,10 @@
 FROM node:26-slim
 
-# Node 26 images ship without Yarn
-RUN npm install --global yarn@1.22.22
+# VitePress runs git for "last updated" dates; Node 26 images ship without Yarn
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install --global yarn@1.22.22
 
 WORKDIR /code/droneDOCS
 RUN chown node:node /code/droneDOCS

@@ -1,6 +1,6 @@
-import { defineConfig, type DefaultTheme } from "vitepress";
+import { defineAdditionalConfig, type DefaultTheme } from "vitepress";
 
-export const en = defineConfig({
+export const en = defineAdditionalConfig({
   lang: "en-US",
   description: "FPV ABCs",
   title: "FPV ABCs",

@@ -24,7 +24,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "vitepress": "^1.6.0"
+    "vitepress": "2.0.0-alpha.21"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
