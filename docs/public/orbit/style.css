@@ -1550,7 +1550,8 @@ progress {
 }
 #quadCards button {
   height: auto;
-  padding: 11px 13px;
+  justify-content: flex-start;
+  padding: 12px 14px;
   flex-direction: column;
   align-items: flex-start;
   gap: 3px;
@@ -1558,8 +1559,11 @@ progress {
   white-space: normal;
   border-radius: 12px;
 }
+#quadCards strong {
+  font-size: 16px;
+}
 #quadCards span {
-  font: 400 13px/1.35 system-ui;
+  font: 500 12px var(--mono);
   color: var(--muted);
 }
 #quadCards button[aria-pressed="true"] {
@@ -1567,7 +1571,7 @@ progress {
   border-color: var(--lime);
   background: linear-gradient(130deg, #d4fc5524, #d4fc550b);
 }
-#quadNote {
+#quadNote:not(:empty) {
   margin: 10px 0 0;
 }
 #quadNote {

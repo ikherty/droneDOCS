@@ -30,19 +30,15 @@ export const changesConfig = (text) =>
 
 // A few classes that fly clearly differently, out of libfpv's presets.
 export const lineup = [
-  {
-    file: "betafpv-air65-ii",
-    name: "Tiny whoop",
-    about: "65 mm, ducted props. Slow and forgiving, for flying indoors.",
-  },
-  { file: "skydart350", name: "3.5″", about: "Light and nimble. Shrugs off crashes." },
-  { file: defaultQuad, name: "5″ Freestyle", about: "The most common class. The coach and demos are tuned on it." },
-  { file: "propeater-5", name: "5″ Racer", about: "Lighter and sharper than the freestyler, built for speed." },
+  { file: "betafpv-air65-ii", name: "Tiny whoop", about: "Indoors · 1S · 26\u00a0g" },
+  { file: "skydart350", name: "3.5″", about: "Tight lines · 4S" },
+  { file: defaultQuad, name: "5″ Freestyle", about: "All-round · 6S · 580\u00a0g" },
+  { file: "propeater-5", name: "5″ Racer", about: "Speed · 6S" },
 ];
 const empty = "Paste the output of diff all or CLI commands.",
   cliError = "Betaflight did not run the commands.",
   importError = "Could not import the diff. Paste the output of diff all or dump.",
-  demoWarning = "Demos are tuned on the 5″ Freestyle and may miss a trick on this quad.";
+  demoWarning = "The demos are tuned on the 5″ Freestyle and may miss a trick on this quad.";
 const bfKey = (config) => "betaflight:" + config.file;
 
 // `host`: { idle(), flying(), physics (get/set), rates(profile) } from app.js.
@@ -87,8 +83,8 @@ export function garage(host) {
     $("quadNote").classList.toggle("warn", warn);
   }
   function hoverNote() {
-    const hover = "Hover throttle about " + Math.round(gas * referenceHover * 100) + "%.";
-    return gas === 1 ? hover : hover + " " + demoWarning;
+    // Only another quad needs a note; the CLI report also gives the hover.
+    return config.file === defaultQuad ? "" : demoWarning;
   }
   function output(text) {
     $("cliOutput").textContent = text;
@@ -110,6 +106,7 @@ export function garage(host) {
     measure(physics, config, snapshot);
     lines.push(
       "Mode switches replaced with the trainer's: ARM on AUX1, Air Mode on AUX5. The trainer always flies Acro.",
+      "Hover throttle about " + Math.round(gas * referenceHover * 100) + "%.",
       hoverNote(),
     );
     labels();
@@ -159,7 +156,7 @@ export function garage(host) {
       measure(physics, next, betaflight);
       host.physics = physics;
       labels();
-      note(message ?? hoverNote(), gas !== 1);
+      note(message ?? hoverNote());
     } catch (error) {
       note("Could not build the quad: " + error.message, true);
     } finally {
@@ -189,7 +186,7 @@ export function garage(host) {
     );
     $("quadButton").onclick = () => {
       cards();
-      note(hoverNote(), gas !== 1);
+      note(hoverNote());
       labels();
       $("quad").showModal();
     };
