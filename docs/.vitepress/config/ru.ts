@@ -28,9 +28,7 @@ export const ru = defineConfig({
       pattern: "https://github.com/ikherty/droneDocs/edit/master/docs/:path",
       text: "Редактировать эту страницу на GitHub",
     },
-    sidebar: {
-      ru: { items: sidebar() },
-    },
+    sidebar: sidebar(),
   },
 });
 

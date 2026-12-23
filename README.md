@@ -26,10 +26,11 @@ yarn dev
 ```shell
 yarn format       # Prettier по всему проекту (статьи *.md он не трогает)
 yarn lint         # ESLint, включая блоки кода в статьях
+yarn typecheck    # проверка типов TypeScript и .vue (vue-tsc)
 yarn build        # то же, что собирает CI
 ```
 
-На каждый pull request GitHub Actions проверяет форматирование, линт и сборку, а после слияния в `master` выкладывает сайт.
+На каждый pull request GitHub Actions проверяет форматирование, линт, типы и сборку, а после слияния в `master` выкладывает сайт.
 
 ### С помощью Docker
 1. Запустить докер контейнер
