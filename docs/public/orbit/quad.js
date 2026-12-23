@@ -42,8 +42,7 @@ export const lineup = [
 const empty = "Paste the output of diff all or CLI commands.",
   cliError = "Betaflight did not run the commands.",
   importError = "Could not import the diff. Paste the output of diff all or dump.",
-  demoWarning =
-    "The demos and hints are tuned on the 5″ Freestyle. On another quad the coach rescales throttle to its hover point but may not manage the trick.";
+  demoWarning = "Demos are tuned on the 5″ Freestyle and may miss a trick on this quad.";
 const bfKey = (config) => "betaflight:" + config.file;
 
 // `host`: { idle(), flying(), physics (get/set), rates(profile) } from app.js.
@@ -59,6 +58,7 @@ export function garage(host) {
   }
   let config = { file: lineup.some((q) => q.file === saved?.file) ? saved.file : defaultQuad };
   let catalog,
+    tab = null,
     gas = 1;
 
   async function build(next) {
@@ -81,8 +81,6 @@ export function garage(host) {
   }
   function cards() {
     for (const card of $("quadCards").children) card.setAttribute("aria-pressed", String(card.value === config.file));
-    const preset = catalog.quads.find((q) => q.file === config.file)?.json;
-    $("quadAbout").textContent = preset?.description ?? "";
   }
   function note(message, warn = false) {
     $("quadNote").textContent = message;
@@ -132,11 +130,15 @@ export function garage(host) {
     flying: () => host.flying(),
     status(text, state, address) {
       $("cfgStatus").textContent = text;
-      $("cfgState").textContent = state === "linked" ? "· Connected" : "";
-      $("cfgConnect").textContent = state === "off" ? "Connect Configurator" : "Disconnect";
+      $("cfgConnect").textContent = state === "off" ? "Open Betaflight Configurator" : "Disconnect";
+      $("cfgConnect").classList.toggle("primary", state === "off");
       $("cfgRoom").hidden = !address;
       $("cfgAddress").textContent = address ?? "";
       if (address) $("cfgOpen").href = configuratorLink(address);
+      // The tab opened on the click gets the link once the room is ready.
+      if (address && tab) tab.location = configuratorLink(address);
+      else if (state === "off") tab?.close();
+      if (address || state === "off") tab = null;
     },
     // The Configurator may have changed modes and saved anything: keep what
     // Betaflight has now, with the trainer's own switches.
@@ -220,7 +222,13 @@ export function garage(host) {
       physics.cli(trainerSwitches);
       settle(physics, result + "\nCommands run and saved in this browser for this quad.");
     };
-    $("cfgConnect").onclick = () => (link.state === "off" ? link.connect() : link.disconnect());
+    $("cfgConnect").onclick = () => {
+      if (link.state !== "off") return link.disconnect();
+      // Open the tab within the click, or the browser blocks it as a pop-up.
+      tab = window.open("", "_blank");
+      if (tab) tab.opener = null;
+      link.connect();
+    };
     addEventListener("pagehide", () => link.leave());
     $("showDiff").onclick = () => {
       if (!busy()) output(host.physics.cli("diff all") ?? cliError);

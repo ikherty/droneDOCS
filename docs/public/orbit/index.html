@@ -416,52 +416,28 @@
       <small>LIBFPV &nbsp; / &nbsp; BETAFLIGHT</small>
       <h2 id="quadTitle">Quad</h2>
       <div id="quadCards" role="group" aria-label="Quad"></div>
-      <p id="quadAbout" class="tuning-help"></p>
       <p id="quadNote" role="status"></p>
       <h3>Betaflight <span id="bfState"></span></h3>
-      <p class="tuning-help">
-        Fly with your own quad's tune: paste its <code>diff all</code> backup, or change settings in Betaflight
-        Configurator. The trainer keeps its own hardware lines, mode switches and motor protocol. Settings are kept in
-        this browser for each quad.
+      <p class="tuning-help">Tune this quad in Betaflight Configurator, as you would a real one.</p>
+      <div class="actions"><button class="primary" id="cfgConnect">Open Betaflight Configurator</button></div>
+      <p id="cfgStatus" role="status"></p>
+      <p id="cfgRoom" class="tuning-help" hidden>
+        <a id="cfgOpen" target="_blank" rel="noopener">Open the Configurator again</a><br />
+        Desktop Configurator port: <code id="cfgAddress"></code>
       </p>
-      <div class="bf-ways">
-        <section aria-labelledby="diffTitle">
-          <h4 id="diffTitle">From your quad's backup</h4>
-          <textarea
-            id="cliInput"
-            rows="4"
-            spellcheck="false"
-            autocomplete="off"
-            aria-label="diff all or CLI commands"
-            placeholder="Paste diff all here"
-          ></textarea>
-          <div class="actions"><button id="importDiff">Import diff all</button></div>
-        </section>
-        <section aria-labelledby="cfgTitle">
-          <h4 id="cfgTitle">Betaflight Configurator <span id="cfgState"></span></h4>
-          <p class="tuning-help">
-            Press Connect, then Open Betaflight Configurator: the web Configurator connects to this trainer by itself.
-            Turn on Auto-Connect in it so that it comes back after Save and Reboot.
-          </p>
-          <div class="actions"><button id="cfgConnect">Connect Configurator</button></div>
-          <p id="cfgStatus" role="status"></p>
-          <p id="cfgRoom" class="tuning-help" hidden>
-            <a id="cfgOpen" target="_blank" rel="noopener">Open Betaflight Configurator</a><br />
-            Address for the desktop Configurator: <code id="cfgAddress"></code>
-          </p>
-        </section>
-      </div>
       <details id="bfMore">
-        <summary>CLI, current diff and reset</summary>
-        <p class="tuning-help">
-          Run commands from the box above one by one, as in Betaflight's CLI, or see the settings the trainer flies with
-          now. The desktop Configurator connects to the address above as a manual port, with Expert Mode and manual
-          connection mode turned on in its Options. The relay passes only MSP between this page and the Configurator and
-          keeps nothing.
-        </p>
+        <summary>Paste diff all or CLI commands</summary>
+        <textarea
+          id="cliInput"
+          rows="4"
+          spellcheck="false"
+          autocomplete="off"
+          aria-label="diff all or CLI commands"
+          placeholder="# diff all&#10;set p_roll = 50"
+        ></textarea>
         <div class="actions">
-          <button id="runCli">Run as CLI</button><button id="showDiff">Show diff all</button
-          ><button id="resetBf">Reset to the preset</button>
+          <button id="importDiff">Import diff all</button><button id="runCli">Run</button
+          ><button id="showDiff">Show diff all</button><button id="resetBf">Reset</button>
         </div>
       </details>
       <pre id="cliOutput" role="status" tabindex="0"></pre>

@@ -1567,7 +1567,6 @@ progress {
   border-color: var(--lime);
   background: linear-gradient(130deg, #d4fc5524, #d4fc550b);
 }
-#quadAbout,
 #quadNote {
   margin: 10px 0 0;
 }
@@ -1584,34 +1583,15 @@ progress {
   border-top: 1px solid var(--border);
   font-size: 17px;
 }
-#quad h3 span,
-#quad h4 span {
+#quad h3 span {
   color: var(--muted);
   font-weight: 500;
-}
-#quad h4 {
-  margin: 0 0 8px;
-  font-size: 15px;
-}
-.bf-ways {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.bf-ways section {
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-.bf-ways .tuning-help {
-  margin: 0 0 10px;
-}
-.bf-ways .actions {
-  margin: 0;
 }
 #cfgStatus:not(:empty),
 #cfgRoom {
   margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 #cfgAddress {
   word-break: break-all;
@@ -1619,15 +1599,13 @@ progress {
 #bfMore {
   margin-top: 14px;
 }
+#bfMore textarea {
+  margin-top: 10px;
+}
 #bfMore summary {
   cursor: pointer;
   font: 600 13px system-ui;
   color: var(--muted);
-}
-@media (max-width: 560px) {
-  .bf-ways {
-    grid-template-columns: 1fr;
-  }
 }
 #cliInput {
   font: 13px var(--mono);

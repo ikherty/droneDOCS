@@ -67,7 +67,7 @@ export function configurator(host) {
   }
   const waiting = () =>
     status(
-      "Room open. Open the Configurator with the link below, or connect it manually to this address. It works until you disconnect or leave this page.",
+      "Waiting for the Configurator. Turn on Auto-Connect in it to stay connected after Save and Reboot.",
       "relay",
     );
   function link(on) {

@@ -3,10 +3,10 @@
 Betaflight Configurator connects to a flight controller over a WebSocket, but a web page cannot accept connections.
 This Cloudflare Worker sits between them:
 
-1. In Orbit Lab, **Quad → Connect Configurator** opens a WebSocket to `/trainer`. The relay creates a room and sends
-   back a random 10-character code.
-2. The page shows `https://app.betaflight.com/?connect=wss://<relay>/c/<code>`. The web Configurator opens that link
-   and connects by itself. The desktop Configurator takes the same address as a manual port.
+1. In Orbit Lab, **Quad → Open Betaflight Configurator** opens a WebSocket to `/trainer`. The relay creates a room
+   and sends back a random 10-character code.
+2. The page sends the new tab to `https://app.betaflight.com/?connect=wss://<relay>/c/<code>`, and the web
+   Configurator connects by itself. The desktop Configurator takes the same address as a manual port.
 3. The room passes binary MSP messages between the two sockets. The trainer feeds them to Betaflight's UART1 in the
    Wasm build.
 
