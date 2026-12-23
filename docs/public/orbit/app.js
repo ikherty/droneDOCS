@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { createPhysics, DT, zero } from "./physics.js";
+import { DT, zero } from "./physics.js";
 import { createScene } from "./scene.js";
 import { metrics, Coach, clamp } from "./trainer.js";
 import { AcroCoach } from "./acro-coach.js";
@@ -8,6 +8,7 @@ import { radio } from "./radio.js";
 import { incident, record, telemetry } from "./replay.js";
 import { FlightGuide, mix } from "./guidance.js";
 import { setup } from "./setup.js";
+import { garage } from "./quad.js";
 
 const $ = (id) => document.getElementById(id);
 const text = (id, msg) => {
@@ -16,6 +17,19 @@ const text = (id, msg) => {
 const keys = new Set(),
   pad = radio(),
   settings = setup(),
+  hangar = garage({
+    idle: () => phase === "idle" && !!physics,
+    get physics() {
+      return physics;
+    },
+    set physics(next) {
+      physics = next;
+      reset();
+    },
+    rates(profile) {
+      settings.rates = profile;
+    },
+  }),
   targets = document.querySelectorAll(".sticks .target"),
   applied = document.querySelectorAll(".sticks .applied"),
   sticks = document.querySelectorAll(".sticks i");
@@ -66,10 +80,10 @@ function showLesson() {
     }),
   );
   $("lapGoal").hidden = !isOrbit();
-  text("turnLabel", isOrbit() ? "Радиус" : loop ? "Петля" : "Крен");
-  text("turnGoal", isOrbit() ? " / 5 м" : course === "split" ? " / 180°" : " / 360°");
-  text("speedGoal", isOrbit() ? " / 4 м/с" : " м/с");
-  text("aimLabel", { orbit: "Цель", roll: "Курс", split: "Разворот", powerloop: "Пролёты" }[course]);
+  text("turnLabel", isOrbit() ? "Radius" : loop ? "Loop" : "Bank");
+  text("turnGoal", isOrbit() ? " / 5 m" : course === "split" ? " / 180°" : " / 360°");
+  text("speedGoal", isOrbit() ? " / 4 m/s" : " m/s");
+  text("aimLabel", { orbit: "Aim", roll: "Heading", split: "Turn", powerloop: "Passes" }[course]);
   for (const card of document.querySelectorAll("[data-course]")) {
     card.setAttribute("aria-pressed", String(card.dataset.course === course));
   }
@@ -111,7 +125,7 @@ function reset() {
   mistake = null;
   focus = -1;
   setClean(false);
-  coach = isOrbit() ? new Coach() : new AcroCoach(course);
+  coach = isOrbit() ? new Coach() : new AcroCoach(course, hangar.gas);
   showLesson();
   samples = [];
   cursor = 0;
@@ -133,22 +147,22 @@ function start(isDemo) {
   const input = pad.read();
   if (!isDemo && hadPad && !input) {
     setClean(false);
-    notice = "Пульт отключён. Подключи его заново.";
+    notice = "Radio disconnected. Connect it again.";
     return;
   }
   if (!isDemo && input && input[2] > 0.03) {
     setClean(false);
-    notice = "Опусти газ до минимума";
+    notice = "Lower the throttle";
     return;
   }
   reset();
   auto = isDemo;
   session = settings.session(auto);
-  instructor = new FlightGuide(course, session.rates, session.help);
+  instructor = new FlightGuide(course, session.rates, session.help, hangar.gas);
   for (const name of document.querySelectorAll("[data-axis]"))
     name.classList.toggle("helped", !auto && session.help[+name.dataset.axis] > 0);
-  text("helpLevel", session.mode === "practice" ? "Помощь " + Math.round(session.strength * 100) + "%" : "");
-  text("pilotKey", auto ? "Демо" : "Твои стики");
+  text("helpLevel", session.mode === "practice" ? "Assist " + Math.round(session.strength * 100) + "%" : "");
+  text("pilotKey", auto ? "Demo" : "Your sticks");
   document.activeElement?.blur();
   phase = "flight";
   $("sim").dataset.phase = phase;
@@ -164,20 +178,14 @@ function review() {
   if (cursor) f = samples[cursor - 1].f;
   const completed = isOrbit() ? coach.laps >= 2 : coach.completed;
   const lesson = lessons[course];
-  const result = isOrbit() ? coach.laps.toFixed(2) + " КРУГА" : completed ? "ЗАЧЁТ" : "ПОПЫТКА";
-  const mode = auto
-    ? "ДЕМО"
-    : session.strength
-    ? "ПОМОЩЬ " + Math.round(session.strength * 100) + "%"
-    : "САМОСТОЯТЕЛЬНО";
+  const result = isOrbit() ? coach.laps.toFixed(2) + " LAPS" : completed ? "COMPLETE" : "ATTEMPT";
+  const mode = auto ? "DEMO" : session.strength ? "ASSIST " + Math.round(session.strength * 100) + "%" : "SOLO";
   text("result", mode + "   /   " + result);
   if (firstReview) settings.result(course, session, completed, coach.score);
-  text("again", auto ? "Начать полёт" : "Ещё раз");
+  text("again", auto ? "Start flying" : "Again");
   text(
     "points",
-    completed || coach.time || coach.stage
-      ? lesson.name + " · " + Math.round(coach.score) + " / 100"
-      : "Попробуй ещё раз",
+    completed || coach.time || coach.stage ? lesson.name + " · " + Math.round(coach.score) + " / 100" : "Try again",
   );
   $("breakdown").replaceChildren();
   coach.scores.forEach((value, i) => {
@@ -197,14 +205,14 @@ function review() {
   const entry = samples.findIndex((s) => s.stage > 0 || s.laps > 0);
   focus = error?.index ?? (notice ? samples.length - 1 : entry);
   $("focus").hidden = focus < 0;
-  text("focusLabel", error ? "К ошибке" : notice ? "К остановке" : "К трюку");
+  text("focusLabel", error ? "Jump to mistake" : notice ? "Jump to stop" : "Jump to trick");
   $("advice").classList.toggle("correction", !!error);
   const detail = error
-    ? (focus * DT).toFixed(2) + " с · " + error.title + (error.advice ? ". " + error.advice : "")
+    ? (focus * DT).toFixed(2) + " s · " + error.title + (error.advice ? ". " + error.advice : "")
     : completed
     ? auto
-      ? "Посмотри вход в трюк на повторе или попробуй сам."
-      : "Упражнение пройдено."
+      ? "Watch the entry in the replay or try it yourself."
+      : "Exercise complete."
     : samples.at(-1)?.hint || lesson.steps[0];
   text("advice", notice && notice !== error?.title ? notice + (error ? " " + detail : "") : detail);
   setClean(false);
@@ -238,7 +246,7 @@ function playback(at, onboard = false) {
   f = samples[at].f;
 }
 function download() {
-  const data = telemetry(samples, DT, session.tilt, course, session.rates, session.mode);
+  const data = telemetry(samples, DT, session.tilt, course, session.rates, session.mode, hangar.name);
   const url = URL.createObjectURL(new Blob([data], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
@@ -252,7 +260,7 @@ function flyTick() {
   else if (pad.connected) {
     const value = pad.read();
     if (!value) {
-      finish("Связь с пультом потеряна");
+      finish("Lost the radio link");
       return;
     }
     controls = value;
@@ -265,7 +273,7 @@ function flyTick() {
     controls = [
       axis("ArrowRight", "ArrowLeft") * roll,
       axis("ArrowUp", "ArrowDown") * pitch,
-      keys.has("KeyX") ? 0.015 : keys.has("KeyZ") ? 0.5 : gas,
+      keys.has("KeyX") ? 0.015 : keys.has("KeyZ") ? Math.min(1, 0.5 * hangar.gas) : gas,
       axis("KeyE", "KeyQ") * 0.22,
     ];
   }
@@ -278,11 +286,11 @@ function flyTick() {
   else if (session.mode === "practice") controls = mix(pilot, recommendation, session.help);
   f = physics.step(controls, true);
   if (!f.armed) {
-    if (armed || time > 1.5) finish(armed ? "Моторы остановлены" : "Запуск заблокирован · " + physics.reason());
+    if (armed || time > 1.5) finish(armed ? "Motors stopped" : "Arming blocked · " + physics.reason());
     return;
   }
   armed = true;
-  if (!f.acro) return finish("Контроллер вышел из Acro. Перезапусти симулятор.");
+  if (!f.acro) return finish("The flight controller left Acro. Check the Betaflight modes or reset its settings.");
   if (isOrbit()) coach.update(metrics(f, session.tilt), DT, controls, recommendation);
   else coach.update(f, controls, DT, recommendation);
   samples.push(record(f, controls, coach, auto ? controls : pilot, recommendation, session.help));
@@ -290,10 +298,10 @@ function flyTick() {
   const [x, h, z] = f.pose;
   const distance = Math.hypot(x, isOrbit() ? z + 5 : z);
   if (coach.failed) finish(coach.failed);
-  else if (f.crashed) finish("Авария. Попробуй начать ещё раз.");
-  else if (time >= 300) finish("Прошло пять минут. Посмотри повтор или начни новую попытку.");
+  else if (f.crashed) finish("Crash. Start again.");
+  else if (time >= 300) finish("Five minutes are up. Watch the replay or start a new attempt.");
   else if (coach.completed || coach.laps >= 2 || (auto && time > 35)) finish();
-  else if (distance > 34 || h > 50 || h < -0.5) finish("За пределами площадки. Вернись на старт.");
+  else if (distance > 34 || h > 50 || h < -0.5) finish("Out of bounds. Return to the start.");
 }
 function sound() {
   if (!ctx || ctx.state !== "running" || phase !== "flight") return;
@@ -313,12 +321,12 @@ function sound() {
 }
 
 function flightStatus() {
-  if (phase === "idle") return "Готов";
-  if (phase === "review") return "Разбор";
-  if (phase === "replay") return paused ? "Пауза" : "Повтор ×0.65";
-  if (auto) return "Демо";
-  if (session?.strength) return "По осям";
-  return armed ? "В полёте" : "Старт";
+  if (phase === "idle") return "Ready";
+  if (phase === "review") return "Review";
+  if (phase === "replay") return paused ? "Paused" : "Replay ×0.65";
+  if (auto) return "Demo";
+  if (session?.strength) return "Per axis";
+  return armed ? "Flying" : "Start";
 }
 
 function render() {
@@ -357,7 +365,7 @@ function render() {
   const loop = course === "powerloop";
   const heightTarget = sample?.target ?? lessons[course].entry;
   text("height", m.h.toFixed(1));
-  text("altGoal", loop && sample?.gates === 1 ? " м" : " / " + heightTarget + " м");
+  text("altGoal", loop && sample?.gates === 1 ? " m" : " / " + heightTarget + " m");
   if (isOrbit()) {
     text("radius", m.r.toFixed(1));
     text("speed", Math.abs(m.speed) < 0.05 ? "0.0" : m.speed.toFixed(1));
@@ -374,27 +382,27 @@ function render() {
   $("progress").style.width = progress * 100 + "%";
   text("status", flightStatus());
   text("battery", f.voltage.toFixed(1) + " V");
-  text("padLabel", pad.connected ? "USB-пульт" : "Клавиатура");
-  text("padAction", pad.connected ? "Настроить" : "Подключить пульт");
+  text("padLabel", pad.connected ? "USB radio" : "Keyboard");
+  text("padAction", pad.connected ? "Set up" : "Connect a radio");
   $("pad").classList.toggle("connected", pad.connected);
   $("pace").hidden = replaying;
-  text("viewLabel", fpv ? "FPV" : "Обзор");
-  text("stopLabel", replaying ? "К разбору" : "Стоп");
+  text("viewLabel", fpv ? "FPV" : "Overview");
+  text("stopLabel", replaying ? "Back to review" : "Stop");
   $("pause").hidden = $("scrub").hidden = !replaying;
   if (replaying) {
-    text("pause", paused ? "Дальше" : "Пауза");
+    text("pause", paused ? "Resume" : "Pause");
     $("seek").value = cursor;
-    text("clock", ((cursor - 1) * DT).toFixed(1) + " с");
+    text("clock", ((cursor - 1) * DT).toFixed(1) + " s");
   }
   $("guides").setAttribute("aria-pressed", String(guides));
   $("cross").hidden = !fpv;
   if (idle) {
-    const warning = notice || (pad.connected && input[2] > 0.03 ? "Опусти газ до минимума" : "");
+    const warning = notice || (pad.connected && input[2] > 0.03 ? "Lower the throttle" : "");
     text("preflight", warning);
   } else {
     const near = replaying && mistake && cursor - 1 >= focus && cursor - 1 <= Math.max(mistake.peak, focus + 0.65 / DT);
     $("hint").classList.toggle("correction", !!near);
-    text("hint", guides ? (near ? mistake.title : sample?.hint || "Включаем моторы…") : "");
+    text("hint", guides ? (near ? mistake.title : sample?.hint || "Spinning up the motors…") : "");
   }
   draw(f, fpv, idle || guides, tilt, samples, cursor, course);
 }
@@ -428,14 +436,14 @@ function update(now) {
     pad.update();
     const had = pad.connected;
     controls = pad.read() || zero;
-    if (had && !pad.connected) notice = "Пульт отключён · выбрана клавиатура";
-    if (notice === "Опусти газ до минимума" && pad.connected && controls[2] <= 0.03) notice = "";
+    if (had && !pad.connected) notice = "Radio disconnected · keyboard selected";
+    if (notice === "Lower the throttle" && pad.connected && controls[2] <= 0.03) notice = "";
   }
   render();
 }
 function setClean(clean) {
   $("sim").classList.toggle("clean", clean);
-  $("hud").title = clean ? "Показать интерфейс (U)" : "Скрыть интерфейс (U)";
+  $("hud").title = clean ? "Show interface (U)" : "Hide interface (U)";
   $("hud").setAttribute("aria-label", $("hud").title);
   $("hud").setAttribute("aria-pressed", String(clean));
 }
@@ -446,9 +454,9 @@ function bind() {
   bindLessons();
   $("pace").onclick = () => {
     slow = !slow;
-    text("pace", slow ? "0,5×" : "1×");
+    text("pace", slow ? "0.5×" : "1×");
     $("pace").setAttribute("aria-pressed", String(slow));
-    $("pace").title = slow ? "Обычная скорость (L)" : "Замедление вдвое (L)";
+    $("pace").title = slow ? "Normal speed (L)" : "Half speed (L)";
   };
   $("view").onclick = () => {
     fpv = !fpv;
@@ -499,19 +507,27 @@ function bind() {
       await ctx.close();
       ctx = null;
     }
-    $("audio").title = ctx ? "Выключить звук" : "Включить звук";
+    $("audio").title = ctx ? "Sound off" : "Sound on";
     $("audio").setAttribute("aria-pressed", String(!!ctx));
   };
   $("full").onclick = () =>
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   $("full").hidden = !document.fullscreenEnabled;
   document.addEventListener("fullscreenchange", () => {
-    $("full").title = document.fullscreenElement ? "Выйти из полноэкранного режима" : "На весь экран";
+    $("full").title = document.fullscreenElement ? "Exit full screen" : "Full screen";
     $("full").setAttribute("aria-label", $("full").title);
   });
   $("hud").onclick = () => setClean(!$("sim").classList.contains("clean"));
   const shared = { KeyL: "pace" };
-  const before = { ...shared, Space: "fly", KeyD: "demo", KeyH: "help", KeyJ: "pad", KeyT: "markers" };
+  const before = {
+    ...shared,
+    Space: "fly",
+    KeyD: "demo",
+    KeyH: "help",
+    KeyJ: "pad",
+    KeyK: "quadButton",
+    KeyT: "markers",
+  };
   const during = {
     ...shared,
     Space: "stop",
@@ -559,7 +575,7 @@ function bind() {
   window.addEventListener("keyup", (event) => keys.delete(event.code));
   function leave() {
     keys.clear();
-    if (phase === "flight" && !auto) finish("Окно потеряло фокус. Полёт остановлен.");
+    if (phase === "flight" && !auto) finish("The window lost focus. Flight stopped.");
   }
   window.addEventListener("blur", leave);
   document.addEventListener("visibilitychange", () => {
@@ -569,7 +585,7 @@ function bind() {
 }
 try {
   draw = createScene($("scene"));
-  physics = await createPhysics();
+  physics = await hangar.boot();
   reset();
   bind();
   $("led").classList.add("live");
@@ -582,8 +598,8 @@ function fail(err) {
   setClean(false);
   $("led").classList.remove("live");
   $("fly").disabled = $("demo").disabled = true;
-  text("status", "Ошибка");
-  const message = "Проверь WebGL 2 и WebAssembly и обнови страницу. " + err.message;
+  text("status", "Error");
+  const message = "Check WebGL 2 and WebAssembly and reload the page. " + err.message;
   text("hint", message);
   text("preflight", message);
   console.error(err);

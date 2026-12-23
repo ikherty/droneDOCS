@@ -1519,3 +1519,94 @@ progress {
     padding: 44px 20px 14px;
   }
 }
+#quad {
+  width: min(620px, 94%);
+}
+#quad form {
+  display: grid;
+  gap: 8px;
+}
+#quad label {
+  font: 500 13px/1.4 system-ui;
+  color: #e4edf0;
+}
+#quad h3 {
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  font-size: 17px;
+}
+#quad h3 span {
+  color: var(--muted);
+  font-weight: 500;
+}
+#quadAbout,
+#quadSpecs {
+  margin: 0;
+}
+#quadSpecs {
+  font: 500 13px var(--mono);
+  color: var(--cyan);
+}
+#quadNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+#quadNote.warn {
+  color: #ffb890;
+}
+#quadParts summary {
+  cursor: pointer;
+  font: 600 13px system-ui;
+  color: var(--lime);
+}
+#quadParts .parts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+#quadParts select {
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  #quadParts .parts {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  #quadParts label:not(:first-child) {
+    margin-top: 6px;
+  }
+}
+#quadMass,
+#cliInput {
+  font: 13px var(--mono);
+  color: inherit;
+  background: #0b1820;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+#cliInput {
+  width: 100%;
+  resize: vertical;
+  margin-bottom: 10px;
+}
+#cliOutput {
+  margin: 12px 0 0;
+  max-height: 30vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: 12px/1.45 var(--mono);
+  color: #c1d3de;
+}
+#cliOutput:empty {
+  display: none;
+}
+#cliOutput:not(:empty) {
+  padding: 12px;
+  border-radius: 8px;
+  background: #0b1820;
+}

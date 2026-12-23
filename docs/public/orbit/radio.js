@@ -2,17 +2,17 @@
 import { clamp } from "./trainer.js";
 
 const steps = [
-  "Газ на минимум, остальные оси в центр",
-  "Крен вправо",
-  "Крен влево",
-  "Тангаж вперёд",
-  "Тангаж назад",
-  "Газ максимум",
-  "Газ минимум",
-  "Рыскание вправо",
-  "Рыскание влево",
+  "Throttle down, other axes centered",
+  "Roll right",
+  "Roll left",
+  "Pitch forward",
+  "Pitch back",
+  "Throttle up",
+  "Throttle down",
+  "Yaw right",
+  "Yaw left",
 ];
-const labels = ["Roll", "Pitch", "Газ", "Yaw"];
+const labels = ["Roll", "Pitch", "Throttle", "Yaw"];
 const key = (p) => "orbit-pad-v2:" + p.id + ":" + p.axes.length;
 
 export function validProfile(profile, raw) {
@@ -74,7 +74,7 @@ export function radio(browser = window) {
     try {
       pads = devices();
     } catch {
-      $("warning").textContent = "Браузер запретил доступ к Gamepad API.";
+      $("warning").textContent = "The browser blocked the Gamepad API.";
     }
     const sig = JSON.stringify(pads.map((p) => [p.id, p.index, p.axes.length]));
     const select = $("device");
@@ -82,7 +82,7 @@ export function radio(browser = window) {
       signature = sig;
       const keep = select.value;
       select.replaceChildren(...pads.map((p) => new Option(p.id, String(p.index))));
-      if (!pads.length) select.add(new Option("Нет устройств", ""));
+      if (!pads.length) select.add(new Option("No devices", ""));
       if (pads.some((p) => String(p.index) === keep)) select.value = keep;
     }
     const pad = pads.find((p) => String(p.index) === select.value);
@@ -100,22 +100,22 @@ export function radio(browser = window) {
       });
     }
     rows.forEach(([label, meter, out], i) => {
-      label.textContent = labels[(draft?.axes || profile).findIndex((a) => a.index === i)] || "Ось " + i;
+      label.textContent = labels[(draft?.axes || profile).findIndex((a) => a.index === i)] || "Axis " + i;
       meter.value = raw[i];
       out.textContent = raw[i].toFixed(2);
     });
     $("calibrate").disabled = raw.length < 4;
-    $("calibrate").textContent = draft ? "Принять · Enter" : "Калибровать";
+    $("calibrate").textContent = draft ? "Accept · Enter" : "Calibrate";
     $("use").disabled = !!draft || profile.length !== 4;
     $("prompt").textContent = !pad
-      ? "Ожидание ввода…"
+      ? "Waiting for input…"
       : raw.length < 4
-      ? "Нужны четыре оси"
+      ? "Four axes are needed"
       : draft
-      ? draft.step + 1 + "/9 · " + steps[draft.step] + " — удерживай и нажми Enter"
+      ? draft.step + 1 + "/9 · " + steps[draft.step] + " — hold it and press Enter"
       : profile.length === 4
-      ? "Профиль готов. Опусти газ до минимума."
-      : "Сначала опусти газ. Двигай по одной оси до упора.";
+      ? "Profile ready. Lower the throttle."
+      : "Lower the throttle first. Move one axis at a time to its stop.";
   }
   $("calibrate").onclick = () => {
     update();
@@ -128,7 +128,7 @@ export function radio(browser = window) {
     }
     const raw = Array.from(device.axes);
     if (!raw.every((v) => Number.isFinite(v) && Math.abs(v) <= 1)) {
-      $("warning").textContent = "Некорректный сигнал с пульта. Проверь подключение.";
+      $("warning").textContent = "Invalid signal from the radio. Check the connection.";
       return;
     }
     const { step, axes, center, top } = draft;
@@ -139,11 +139,11 @@ export function radio(browser = window) {
         .filter((x) => !axes.some((a) => a.index === x.index))
         .sort((a, b) => b.d - a.d);
       if (!choices.length || choices[0].d < 0.24) {
-        $("warning").textContent = "Отклони одну новую ось до упора.";
+        $("warning").textContent = "Move one new axis to its stop.";
         return;
       }
       if (choices[1]?.d > choices[0].d * 0.7) {
-        $("warning").textContent = "Двигай только один стик по одной оси.";
+        $("warning").textContent = "Move only one stick along one axis.";
         return;
       }
       const i = choices[0].index;
@@ -154,7 +154,7 @@ export function radio(browser = window) {
       // from its stops instead of requiring a manually centred stick.
       if (axes.length === 2) top.center = (top.high + low) / 2;
       if (Math.abs(low - top.center) < 0.24 || (low - top.center) * (top.high - top.center) >= 0) {
-        $("warning").textContent = "Теперь до упора в обратную сторону.";
+        $("warning").textContent = "Now all the way the other way.";
         return;
       }
       axes.push({ ...top, low });
@@ -165,7 +165,7 @@ export function radio(browser = window) {
       try {
         browser.localStorage.setItem(key(device), JSON.stringify(profile));
       } catch {
-        $("warning").textContent = "Профиль сохранён только на эту сессию.";
+        $("warning").textContent = "Profile saved for this session only.";
       }
       update();
       $("use").focus();

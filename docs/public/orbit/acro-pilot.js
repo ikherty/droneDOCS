@@ -31,7 +31,8 @@ export function orbitTarget(f, target) {
 
 const speed = { roll: 4, split: 5, powerloop: 6 };
 
-export function runway(id, frame, maneuver, accelerate) {
+// `boost` adds forward tilt, in degrees, for a draggier quad that stalls below the entry speed.
+export function runway(id, frame, maneuver, accelerate, boost = 0) {
   const { forward, up, right } = axes(frame.pose);
   const [, h, , , , , , , vy, vz] = frame.pose;
   const pitch = deg * Math.atan2(forward[1], -forward[2]);
@@ -49,7 +50,7 @@ export function runway(id, frame, maneuver, accelerate) {
     ];
   }
   const loopExit = maneuver && id === "powerloop";
-  const tilt = !accelerate ? 0 : clamp((0.24 * speed[id] * deg) / 9.81 + 7 * (speed[id] + vz), -10, 32);
+  const tilt = !accelerate ? 0 : clamp((0.24 * speed[id] * deg) / 9.81 + 7 * (speed[id] + vz) + boost, -10, 32 + boost);
   const target = loopExit ? -20 : -tilt;
   const gas = loopExit
     ? clamp(hover + 0.055 * (2 - h) - 0.046 * vy, 0.06, 0.7)

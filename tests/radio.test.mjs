@@ -65,7 +65,7 @@ test("USB calibration learns all four axes, survives a reload and rejects a repl
   accept({}); // start
   accept({}); // neutral, throttle fully down
   accept({}); // no movement: do not advance
-  assert.match(ui.warning.textContent, /Отклони/);
+  assert.match(ui.warning.textContent, /one new axis/);
   accept({ 3: 0.91 });
   accept({ 3: -0.7 });
   accept({ 3: 0.12, 1: -0.77 });

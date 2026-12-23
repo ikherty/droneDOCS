@@ -5,10 +5,10 @@ import { clamp } from "./trainer.js";
 // Order matches ratesType_e in the pinned Betaflight controlrate_profile.h.
 export const rateTypes = [
   { name: "Betaflight", labels: ["RC Rate", "Super Rate"], scale: [0.01, 0.01], max: [255, 100], preset: [100, 70, 0] },
-  { name: "Raceflight", labels: ["Rate, °/с", "Acro+"], scale: [10, 1], max: [200, 255], preset: [36, 80, 0] },
+  { name: "Raceflight", labels: ["Rate, °/s", "Acro+"], scale: [10, 1], max: [200, 255], preset: [36, 80, 0] },
   { name: "KISS", labels: ["RC Rate", "Rate"], scale: [0.01, 0.01], max: [255, 99], preset: [100, 70, 0] },
-  { name: "Actual", labels: ["Центр, °/с", "Макс., °/с"], scale: [10, 10], max: [200, 200], preset: [7, 67, 0] },
-  { name: "Quick", labels: ["RC Rate", "Макс., °/с"], scale: [0.01, 10], max: [255, 200], preset: [100, 67, 0] },
+  { name: "Actual", labels: ["Center, °/s", "Max, °/s"], scale: [10, 10], max: [200, 200], preset: [7, 67, 0] },
+  { name: "Quick", labels: ["RC Rate", "Max, °/s"], scale: [0.01, 10], max: [255, 200], preset: [100, 67, 0] },
 ];
 export const rateAxes = ["Roll", "Pitch", "Yaw"];
 export function preset(type = 3) {

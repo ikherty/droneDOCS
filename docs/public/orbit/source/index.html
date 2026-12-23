@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Orbit Lab · Исходный код и лицензии</title>
+    <title>Orbit Lab · Source code and licenses</title>
     <link rel="stylesheet" href="../style.css" />
     <style>
       body {
@@ -29,72 +29,82 @@
     </style>
   </head>
   <body>
-    <a href="../index.html">← В тренажёр</a>
+    <a href="../index.html">← Back to the trainer</a>
     <h1>Orbit Lab</h1>
     <p>
-      Тренажёр распространяется по <a href="../vendor/GPL-3.0.txt">GNU GPL версии 3</a> или любой более поздней версии,
-      без гарантий. Лицензия относится к тренажёру. У материалов droneDOCS и сторонних библиотек свои условия.
+      The trainer is licensed under the <a href="../vendor/GPL-3.0.txt">GNU GPL version 3</a> or any later version,
+      without warranty. The license covers the trainer. droneDOCS content and third-party libraries have their own
+      terms.
     </p>
-    <h2>Исходный код</h2>
+    <h2>Source code</h2>
     <p>
-      Браузер загружает исходные модули без сборщика. Модель полёта и полётный контроллер собраны в WebAssembly из C и
-      C++.
+      The browser loads the source modules without a bundler. The flight model and the flight controller are compiled to
+      WebAssembly from C and C++.
     </p>
     <ul>
       <li>
-        <a href="../app.js">Интерфейс</a>, <a href="../style.css">стили</a>, <a href="../scene.js">сцена</a>,
-        <a href="../radio.js">управление</a>, <a href="../fields.js">препятствия</a>,
-        <a href="../lessons.js">упражнения</a>, <a href="../trainer.js">орбита</a>,
-        <a href="../setup.js">настройки и результаты</a>, <a href="../rates.js">рейты</a>,
-        <a href="../guidance.js">целевые стики и помощь по осям</a>, <a href="../acro-coach.js">оценка трюков</a>,
-        <a href="../acro-pilot.js">управление коптером</a>,
-        <a href="../replay.js">разбор</a>
+        <a href="../app.js">Interface</a>, <a href="../style.css">styles</a>, <a href="../scene.js">scene</a>,
+        <a href="../radio.js">radio input</a>, <a href="../fields.js">obstacles</a>,
+        <a href="../lessons.js">exercises</a>, <a href="../trainer.js">orbit</a>,
+        <a href="../setup.js">settings and results</a>, <a href="../rates.js">rates</a>,
+        <a href="../guidance.js">stick targets and per-axis assist</a>, <a href="../acro-coach.js">trick scoring</a>,
+        <a href="../acro-pilot.js">quad control</a>, <a href="../replay.js">review</a>,
+        <a href="../quad.js">quad and Betaflight settings</a>
       </li>
       <li>
-        <a href="../physics.js">Физика в браузере</a>, <a href="bridge.cpp" download>bridge.cpp</a>,
-        <a href="build.sh" download>скрипт сборки</a>
+        <a href="../physics.js">Physics in the browser</a>, <a href="bridge.cpp" download>bridge.cpp</a>,
+        <a href="build.sh" download>build script</a>
       </li>
       <li>
-        <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4">libfpv 1.9.1</a> с
-        <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4/patches">патчами</a>
-        для <a href="https://github.com/AJ92/betaflight/tree/7bd98d801061575fa24cdb1fb1e468a0294eceda">Betaflight</a> и
-        <a href="https://github.com/AJ92/SimITL/tree/c881d55080ca852c8f0b5b219182b87c116526ed">SimITL</a>. Версии
-        остальных зависимостей закреплены в
+        <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4">libfpv 1.9.1</a>
+        with
+        <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4/patches">patches</a>
+        for
+        <a href="https://github.com/AJ92/betaflight/tree/7bd98d801061575fa24cdb1fb1e468a0294eceda">Betaflight</a> and
+        <a href="https://github.com/AJ92/SimITL/tree/c881d55080ca852c8f0b5b219182b87c116526ed">SimITL</a>. The other
+        dependencies are pinned in
         <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4/third_party"
           >third_party</a
         >.
       </li>
       <li>
-        Лицензии исходных версий
+        Licenses of the upstream versions of
         <a href="https://github.com/hammerill/libfpv/blob/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4/LICENSE">libfpv</a>,
         <a href="https://github.com/AJ92/betaflight/blob/7bd98d801061575fa24cdb1fb1e468a0294eceda/LICENSE"
           >Betaflight</a
         >
-        и <a href="https://github.com/AJ92/SimITL/blob/c881d55080ca852c8f0b5b219182b87c116526ed/LICENSE">SimITL</a>.
+        and <a href="https://github.com/AJ92/SimITL/blob/c881d55080ca852c8f0b5b219182b87c116526ed/LICENSE">SimITL</a>.
       </li>
       <li>
         <a href="https://www.npmjs.com/package/three/v/0.160.1">Three.js 0.160.1</a> ·
-        <a href="../vendor/three.LICENSE.txt">MIT</a> · <a href="../vendor/NOTICES.txt">Другие лицензии и авторы</a>
+        <a href="../vendor/three.LICENSE.txt">MIT</a> · <a href="../vendor/NOTICES.txt">Other licenses and authors</a>
       </li>
     </ul>
-    <h2>Как устроена тренировка</h2>
+    <h2>How the training works</h2>
     <p>
-      На каждом шаге симуляции (10 мс) FlightGuide получает состояние коптера и фазу упражнения. Он рассчитывает
-      положение стиков для текущих рейтов. Демо передаёт эти команды в Betaflight. В самостоятельном режиме до
-      контроллера доходит сигнал пилота. В режиме «По осям» выбранные пилотом оси передаются без изменений, для
-      остальных можно задать долю помощи от 0 до 100%. Рейты применяются в Betaflight до запуска моторов. Для всех
-      упражнений используется Freestyler 5″ 6S.
+      On every 10 ms simulation step FlightGuide reads the quad's state and the exercise phase. It computes the stick
+      positions for the current rates. The demo sends these commands to Betaflight. In solo mode the pilot's input
+      reaches the flight controller. In per-axis mode the axes the pilot picked pass through unchanged, and the others
+      get 0 to 100% assist. The rates are applied in Betaflight before the motors start.
     </p>
     <p>
-      В CSV колонки pilot_* хранят откалиброванные стики пилота, target_* — рекомендации, assist_* — долю помощи от 0 до
-      1. В roll, pitch, throttle и yaw записаны команды, отправленные в Betaflight. Газ меняется от 0 до 1, остальные
-      оси — от −1 до 1. Параметры рейтов записаны в целых единицах CLI. В демо колонки pilot_* остаются пустыми. Время
-      t_s отсчитывается в секундах симуляции.
+      The quad comes from the libfpv presets, and its motors, props, battery and frame weight can be swapped. The
+      coach's commands are tuned on the Freestyler 5″ 6S. For another quad the trainer measures the hover throttle and
+      scales the throttle commands by it. Betaflight Configurator cannot connect to a web page, so the trainer offers
+      Betaflight's CLI and <code>diff all</code> import. libfpv drops hardware lines, and the trainer sets its own
+      switches: ARM on AUX1 and Air Mode on AUX5. The resulting <code>diff all</code> is kept in the browser for each
+      quad.
     </p>
-    <h2>Пересборка модуля</h2>
     <p>
-      Понадобятся Bash, Git, CMake 3.24+, Ninja, uv, curl, tar и OpenSSL. В каталоге с файлами bridge.cpp и build.sh
-      выполните команды ниже. Скрипт загружает исходники и записывает результат в соседнюю папку vendor.
+      In the CSV, the pilot_* columns hold the calibrated pilot sticks, target_* the recommendations and assist_* the
+      assist share from 0 to 1. roll, pitch, throttle and yaw hold the commands sent to Betaflight, and quad names the
+      quad flown. Throttle runs from 0 to 1, the other axes from −1 to 1. Rates are in integer CLI units. In a demo the
+      pilot_* columns stay empty. The time t_s is in simulation seconds.
+    </p>
+    <h2>Rebuilding the module</h2>
+    <p>
+      You need Bash, Git, CMake 3.24+, Ninja, uv, curl, tar and OpenSSL. Run the commands below in the folder with
+      bridge.cpp and build.sh. The script downloads the sources and writes the result to the vendor folder next to it.
     </p>
     <pre><code>uv python install 3.12
 export EMSDK_PYTHON="$(uv python find --managed-python 3.12)"
@@ -106,8 +116,8 @@ uv run --no-project --python 3.12 "$sdk/emsdk.py" activate 6.0.12
 source "$sdk/emsdk_env.sh"
 bash build.sh</code></pre>
     <p>
-      Для локального запуска откройте тренажёр на localhost через HTTP-сервер. Для доступа к аппаратуре на удалённом
-      сервере используйте HTTPS. Профиль осей сохраняется локально. Телеметрию можно скачать после полёта.
+      To run the trainer locally, serve it over HTTP on localhost. To use a radio on a remote server, serve it over
+      HTTPS. The axis profile is stored locally. Telemetry can be downloaded after a flight.
     </p>
   </body>
 </html>

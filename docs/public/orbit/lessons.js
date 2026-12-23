@@ -2,25 +2,25 @@
 // Guide paths use [distance along the runway, height] in metres, not animation keyframes.
 export const lessons = {
   orbit: {
-    name: "Орбита",
-    goal: "Два круга с меткой в центре кадра",
+    name: "Orbit",
+    goal: "Two laps with the marker centered in frame",
     entry: 2,
-    scores: ["Высота", "Радиус", "Кадрирование", "Скорость"],
+    scores: ["Height", "Radius", "Framing", "Speed"],
     steps: [
-      "Поднимись на 2 м и начни движение вправо на расстоянии 5 м от столба.",
-      "Разворачивай нос влево. Держи яркую полосу в центре кадра на скорости 4 м/с.",
-      "Пройди два круга. Обратное движение вычитается. Отклонение по высоте больше 1,5 м или по радиусу больше 2 м обнуляет серию.",
+      "Climb to 2 m and start moving right, 5 m from the pole.",
+      "Yaw the nose left. Keep the bright stripe centered in frame at 4 m/s.",
+      "Fly two laps. Reverse movement is subtracted. Drifting more than 1.5 m in height or 2 m in radius resets the run.",
     ],
   },
   roll: {
-    name: "Бочка",
-    goal: "Полный оборот с сохранением курса",
+    name: "Roll",
+    goal: "A full 360° roll that keeps the heading",
     entry: 4,
-    scores: ["Вращение", "Высота", "Курс", "Выход"],
+    scores: ["Rotation", "Height", "Heading", "Exit"],
     steps: [
-      "Набери 4 м и разгонись по прямой. Дай короткий импульс газа перед вращением.",
-      "Сбавь газ и отклони Roll вправо или влево. Держи направление до полного оборота на 360°.",
-      "Верни Roll в центр и плавно добавь газ. Выйди на исходный курс и удерживай высоту.",
+      "Climb to 4 m and build speed in a straight line. Give a short throttle pop before the roll.",
+      "Cut throttle and push Roll right or left. Hold it in one direction for a full 360°.",
+      "Center Roll and ease throttle back in. Exit on the original heading and hold your height.",
     ],
     path: [
       [0, 4],
@@ -33,13 +33,13 @@ export const lessons = {
   },
   split: {
     name: "Split-S",
-    goal: "Полубочка и выход обратным курсом",
+    goal: "A half roll and an exit on the reverse heading",
     entry: 9,
-    scores: ["Полубочка", "Дуга вниз", "Разворот", "Выход"],
+    scores: ["Half roll", "Dive arc", "Turnaround", "Exit"],
     steps: [
-      "Набери 9 м и разгонись по прямой. Оставь запас высоты для выхода.",
-      "Сбавь газ и сделай полубочку на 180° в любую сторону. Останови крен, когда горизонт перевернётся.",
-      "Потяни Pitch на себя и пройди через пикирование. В нижней части дуги добавь газ. Выровняйся на высоте около 4 м и лети обратным курсом.",
+      "Climb to 9 m and build speed in a straight line. Keep height in reserve for the exit.",
+      "Cut throttle and half-roll 180° either way. Stop the roll when the horizon is upside down.",
+      "Pull Pitch back through the dive. Add throttle at the bottom of the arc. Level out at about 4 m and fly the reverse heading.",
     ],
     path: [
       [0, 9],
@@ -54,14 +54,14 @@ export const lessons = {
     ],
   },
   powerloop: {
-    name: "Пауэрлуп",
-    goal: "Петля над воротами и второй пролёт",
+    name: "Powerloop",
+    goal: "A loop over the gate and a second pass",
     entry: 2,
-    scores: ["Первый пролёт", "Верхняя точка", "Плоскость петли", "Возврат в створ"],
+    scores: ["First pass", "Top of loop", "Loop plane", "Return pass"],
     steps: [
-      "Разгонись примерно до 5 м/с и пройди по центру ворот на высоте 2 м.",
-      "Пролети ещё 4–5 м. Дай газ и плавно потяни Pitch на себя. Над воротами сбавь газ, продолжая вращение назад.",
-      "Пройди через пикирование перед воротами и восстанови тягу. Снова пролети через тот же проём в исходном направлении без касаний.",
+      "Build up to about 5 m/s and fly through the center of the gate at 2 m.",
+      "Fly on another 4–5 m. Punch throttle and pull Pitch back smoothly. Ease off over the gate while you keep rotating back.",
+      "Dive in front of the gate and recover thrust. Fly through the same opening again in the original direction without touching it.",
     ],
     path: [
       [0, 2],

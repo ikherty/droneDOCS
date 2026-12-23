@@ -112,7 +112,7 @@ test("crossbar causes a real impact, and switching fields removes its collider",
     }
     if (id === "powerloop") {
       assert.ok(f.impacts > 0);
-      assert.match(coach.failed, /Касание ворот/);
+      assert.match(coach.failed, /Gate strike/);
       assert.equal(coach.gates, 0);
     } else {
       assert.ok(!f.crashed && !coach.failed && -f.pose[2] > gate.distance + 0.5);
@@ -162,7 +162,7 @@ test("a completed rotation gets time to recover its heading without being told t
   for (let i = 0; i < 530; i++) hold(Math.min(35, i * 2));
   assert.equal(coach.failed, "");
   assert.equal(coach.completed, false);
-  assert.match(coach.hint, /курсе/);
+  assert.match(coach.hint, /original heading/);
   for (let i = 35; i > 0; i--) hold(i);
   for (let i = 0; i < 40; i++) hold(0);
   assert.ok(coach.completed);
@@ -236,7 +236,7 @@ test("going around the gate or under it backwards does not qualify", () => {
       [7, 2, 4],
       [9, 2, 4],
     ]),
-    /пролёт/,
+    /straight through/,
   );
   assert.match(
     attempt([
@@ -244,7 +244,7 @@ test("going around the gate or under it backwards does not qualify", () => {
       [9, 2],
       [7, 2],
     ]),
-    /перекладиной/,
+    /top bar/,
   );
 });
 
@@ -259,12 +259,12 @@ test("reject an upright return immediately at the top crossing, before a separat
   assert.equal(coach.gates, 1);
   assert.equal(coach.failed, "");
   coach.update({ pose: pose(0, 8, 7) }, zero, DT);
-  assert.match(coach.failed, /Pitch раньше/);
+  assert.match(coach.failed, /Pitch earlier/);
 });
 
 test("replay prefers a sustained correction to ordinary step instructions", () => {
   const frames = (n, warning, hint) => Array.from({ length: n }, () => ({ score: 50, warning, hint }));
-  const normal = frames(150, false, "Держи курс");
+  const normal = frames(150, false, "Hold heading");
   assert.equal(findCorrection(normal, DT), -1);
-  assert.equal(findCorrection([...normal, ...frames(3, true, "Рывок"), ...frames(38, true, "Газ +")], DT), 153);
+  assert.equal(findCorrection([...normal, ...frames(3, true, "Jerk"), ...frames(38, true, "Throttle +")], DT), 153);
 });

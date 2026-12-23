@@ -83,20 +83,20 @@ function orbitIncident(samples, dt, tilt) {
   const index = onset(samples, start, dt, axis, k === 0 ? Math.sign(m.h - 2) : 0);
   let title, advice;
   if (k === 0) {
-    title = "Высота " + m.h.toFixed(2) + " м вместо 2 м";
-    if (m.h > 2) advice = "Чуть раньше убери газ.";
-    else if (m.peak > 0.95 || m.up[1] < 0.65) advice = "Уменьши наклон, чтобы остановить снижение.";
-    else advice = "Добавь тягу до начала просадки.";
-    if (index < start) title = "Газ " + Math.round(samples[index].input[2] * 100) + "% → " + title.toLowerCase();
+    title = "Height " + m.h.toFixed(2) + " m instead of 2 m";
+    if (m.h > 2) advice = "Ease off throttle a little earlier.";
+    else if (m.peak > 0.95 || m.up[1] < 0.65) advice = "Reduce bank to stop the descent.";
+    else advice = "Add thrust before the height starts to drop.";
+    if (index < start) title = "Throttle " + Math.round(samples[index].input[2] * 100) + "% → " + title.toLowerCase();
   } else if (k === 1) {
-    title = "Радиус " + m.r.toFixed(1) + " м вместо 5 м";
-    advice = m.r > 5 ? "Раньше наклонись к столбу." : "Уменьши наклон к столбу.";
+    title = "Radius " + m.r.toFixed(1) + " m instead of 5 m";
+    advice = m.r > 5 ? "Lean toward the pole earlier." : "Lean less toward the pole.";
   } else if (k === 2) {
-    title = "Метка в " + Math.round(m.aim) + "° от центра";
-    advice = axis === 3 ? (m.dx >= 0 ? "Поверни вправо." : "Поверни влево.") : m.y > 0 ? "Подними нос." : "Опусти нос.";
+    title = "Marker " + Math.round(m.aim) + "° off center";
+    advice = axis === 3 ? (m.dx >= 0 ? "Yaw right." : "Yaw left.") : m.y > 0 ? "Raise the nose." : "Lower the nose.";
   } else {
-    title = "Скорость " + m.speed.toFixed(1) + " м/с вместо 4 м/с";
-    advice = m.speed < 4 ? "Добавь крен вправо." : "Уменьши крен вправо.";
+    title = "Speed " + m.speed.toFixed(1) + " m/s instead of 4 m/s";
+    advice = m.speed < 4 ? "Bank further right." : "Bank less to the right.";
   }
   return { index, peak, title, advice };
 }
@@ -127,7 +127,7 @@ export function findCorrection(samples, dt, tilt) {
   return incident(samples, dt, tilt)?.index ?? -1;
 }
 
-export function telemetry(samples, dt, tilt, course = "orbit", profile = preset(), mode = "manual") {
+export function telemetry(samples, dt, tilt, course = "orbit", profile = preset(), mode = "manual", quad = "") {
   const orbit = course === "orbit";
   const extra = orbit
     ? "radius_m,tangent_m_s,aim_deg,battery_v,motor_max,laps"
@@ -139,7 +139,7 @@ export function telemetry(samples, dt, tilt, course = "orbit", profile = preset(
     "t_s,x_m,height_m,z_m,qx,qy,qz,qw,vx,vy,vz,roll,pitch,throttle,yaw,camera_deg," +
       extra +
       "," +
-      [...training, "mode", "rates_type", ...rates, "score", "hint"].join(","),
+      [...training, "mode", "rates_type", ...rates, "quad", "score", "hint"].join(","),
   ];
   samples.forEach((s, i) => {
     const { f, input, score, hint } = s;
@@ -157,6 +157,7 @@ export function telemetry(samples, dt, tilt, course = "orbit", profile = preset(
       mode,
       rateTypes[profile.type].name,
       ...profile.axes.flat(),
+      '"' + quad.replaceAll('"', '""') + '"',
       score,
     );
     rows.push(

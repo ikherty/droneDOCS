@@ -42,7 +42,9 @@ WEB float *obstacleBuffer(unsigned triangles) {
 
 WEB int applyField() { return loadField(); }
 
-WEB const char *boot() {
+// `preset` is a quad's name or file name in /training/presets/quad. The page
+// may write its own quad JSON there before boot; libfpv never touches it.
+WEB const char *boot(const char *preset) {
     fpv_global_config cfg;
     fpv_global_config_defaults(&cfg);
     cfg.timing = FPV_TIMING_MANUAL;
@@ -53,7 +55,7 @@ WEB const char *boot() {
 
     fpv_drone_desc desc;
     fpv_drone_desc_defaults(&desc);
-    desc.preset = "freestyler-5";
+    desc.preset = preset && *preset ? preset : "freestyler-5";
     if (fpv_drone_create(&desc, &drone) != FPV_OK) return fpv_last_error();
     frame.struct_size = sizeof(frame);
     fpv_audio_configure(48000, 1);
@@ -88,6 +90,41 @@ WEB int setRates(int type, int r0, int r1, int r2, int p0, int p1, int p2, int y
     fpv_free(output);
     return ok;
 }
+
+// Betaflight has no Configurator in a web page (libfpv docs/WEB.md, Limits).
+// The page offers its CLI and `diff all` import instead. Only while disarmed.
+namespace {
+std::string reply;
+const char *keep(char *text) {
+    reply = text ? text : "";
+    fpv_free(text);
+    return reply.c_str();
+}
+} // namespace
+
+WEB const char *cli(const char *commands) {
+    if (frame.flags & FPV_DRONE_ARMED) return nullptr;
+    char *output = nullptr;
+    if (fpv_cli_exec(commands, &output) != FPV_OK) {
+        fpv_free(output);
+        return nullptr;
+    }
+    return keep(output);
+}
+
+// libfpv drops hardware lines, keeps ARM on AUX1 and moves other modes to
+// AUX2-AUX6. The page then puts the trainer's own switches back.
+WEB const char *importDiff(const char *text) {
+    if (frame.flags & FPV_DRONE_ARMED) return nullptr;
+    char *report = nullptr;
+    if (fpv_import_betaflight_diff(text, &report) != FPV_OK) {
+        fpv_free(report);
+        return nullptr;
+    }
+    return keep(report);
+}
+
+WEB const char *presetDirectory() { return fpv_preset_directory(); }
 
 WEB void respawn() {
     const float p[] = {0, 0, 0}, q[] = {0, 0, 0, 1};

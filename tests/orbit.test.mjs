@@ -11,14 +11,14 @@ import { findCorrection, record, telemetry } from "../docs/public/orbit/replay.j
 const onTarget = metrics({ pose: [0, 2, 0, 0, 0, 0, 1, 4, 0, 0], peak: 0.35 }, 0);
 
 test("predict the descent and avoid asking for unavailable thrust", () => {
-  assert.equal(cue(onTarget), "Держи темп");
+  assert.equal(cue(onTarget), "Hold the pace");
   const sinking = { ...onTarget, vy: -1 };
-  assert.match(cue(sinking), /Газ \+/);
-  assert.match(cue({ ...sinking, peak: 0.98 }), /Уменьши наклон/);
-  assert.match(cue({ ...onTarget, vy: 1 }), /Газ −/);
-  assert.match(cue({ ...onTarget, speed: 0 }), /крен вправо/);
-  assert.match(cue({ ...onTarget, aim: 30, dx: -2 }), /влево/);
-  assert.match(cue({ ...onTarget, aim: 12, y: 1 }), /подними нос/);
+  assert.match(cue(sinking), /Throttle \+/);
+  assert.match(cue({ ...sinking, peak: 0.98 }), /Reduce bank/);
+  assert.match(cue({ ...onTarget, vy: 1 }), /Throttle −/);
+  assert.match(cue({ ...onTarget, speed: 0 }), /bank right/);
+  assert.match(cue({ ...onTarget, aim: 30, dx: -2 }), /turn left/);
+  assert.match(cue({ ...onTarget, aim: 12, y: 1 }), /nose up/);
   assert.ok(Math.abs(metrics({ pose: [0, 2, 0, 0, 0, 0, 1, 4, 0, 0] }, 18).aim - 18) < 0.001);
 });
 
@@ -42,9 +42,9 @@ test("only sustained deviations replace a cue", () => {
   coach.update(onTarget, DT);
   const high = { ...onTarget, h: 2.6 };
   for (let i = 0; i < 10; i++) coach.update(high, DT);
-  assert.equal(coach.hint, "Держи темп");
+  assert.equal(coach.hint, "Hold the pace");
   for (let i = 0; i < 5; i++) coach.update(high, DT);
-  assert.match(coach.hint, /Газ −/);
+  assert.match(coach.hint, /Throttle −/);
 });
 
 test("USB mappings accept inverted asymmetric travel and reject invalid stored profiles", () => {

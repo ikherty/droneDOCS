@@ -22,11 +22,15 @@ export function nextHelp(strength, completed, score) {
 
 // Demo, stick targets and partial assistance all follow the same state-based
 // guidance. Sample once before the physics step, including during a late entry.
+// `gas` is the quad's hover throttle relative to the Freestyler 5" the
+// commands were tuned on. Thrust grows roughly with the square of motor speed,
+// so a linear scale keeps the same thrust-to-weight at each step.
 export class FlightGuide {
-  constructor(id, profile, help = [0, 0, 0, 0]) {
+  constructor(id, profile, help = [0, 0, 0, 0], gas = 1) {
     this.help = help;
     this.id = id;
     this.profile = profile;
+    this.gas = gas;
   }
   speed = 0;
   accelerate = false;
@@ -34,11 +38,16 @@ export class FlightGuide {
   pop = false;
   direction = 1;
   lastRoll = 0;
+  boost = 0;
+  lastSpeed = 0;
 
   suggest(f, coach, pilot, dt) {
     // Stick movement on a fully delegated axis must not steer the instructor.
     const intent = pilot.map((v, i) => v * (1 - this.help[i]));
-    return mapReference(this.reference(f, coach, intent, dt), this.profile);
+    if (this.gas !== 1) intent[2] /= this.gas;
+    const out = mapReference(this.reference(f, coach, intent, dt), this.profile);
+    out[2] = clamp(out[2] * this.gas, 0, 1);
+    return out;
   }
   reference(f, c, pilot, dt) {
     const { id } = this;
@@ -53,7 +62,21 @@ export class FlightGuide {
     const height = lessons[id].entry;
     // The high Split-S entry allows a longer climb on the runway.
     this.accelerate ||= h >= height * (id === "split" ? 0.8 : 0.9) && vy >= -1.5;
-    const approach = () => runway(id, f, false, this.accelerate);
+    // A quad with more drag than the 5" levels off below the entry speed.
+    // Only then lean further, so the reference flight stays as tuned.
+    const forward = -vz,
+      gain = (forward - this.lastSpeed) / dt;
+    this.lastSpeed = forward;
+    const entrySpeed = id === "split" ? 4.25 : 3.4;
+    if (
+      id !== "powerloop" &&
+      this.accelerate &&
+      Math.abs(h - height) < 0.6 &&
+      Math.abs(gain) < 0.4 &&
+      forward < entrySpeed
+    )
+      this.boost = clamp(this.boost + dt * 8 * (entrySpeed - forward), 0, 25);
+    const approach = () => runway(id, f, false, this.accelerate, this.boost);
     const exit = () => runway(id, f, true, true);
     if (id === "powerloop") {
       if (c.stage === 3 || c.pull >= 345) return exit();
@@ -64,7 +87,10 @@ export class FlightGuide {
       if (c.pull < 86) return [0, -0.46, 0.5, 0];
       if (c.pull < 141) return [0, -0.46, 0.26, 0];
       if (c.pull < 261) return [0, -0.43, 0.04, 0];
-      return [0, -0.46, 0.31, 0];
+      // A smaller loop leaves less height for the dive. Add thrust once the
+      // predicted height runs out; the 5" never gets this low here.
+      const low = 2.2 - (h + 0.35 * vy);
+      return [0, -0.46, low > 0 ? clamp(0.31 + 0.12 * low, 0.31, 0.7) : 0.31, 0];
     }
     const rolling = (c.roll - this.lastRoll) / dt;
     this.lastRoll = c.roll;

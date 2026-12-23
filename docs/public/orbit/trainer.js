@@ -27,19 +27,18 @@ export function metrics({ pose: f, peak }, tilt = 18) {
 export function cue({ h, r, speed, vy, dr, aim, y, dx, up, peak }) {
   const ph = h + 0.35 * vy,
     pr = r + 0.35 * dr;
-  if (up[1] < 0.62 || (ph < 1.73 && (peak > 0.95 || (pr < 4.5 && up[1] < 0.9)))) return "Уменьши наклон";
-  if (ph < 1.73 && vy < 0.35) return "Газ +  ·  добавь тягу";
-  if (ph > 2.27 && vy > -0.35) return "Газ −  ·  плавно убавь";
-  if (Math.abs(h - 2) > 0.45 || Math.abs(vy) > 1.5) return "Стабилизируй высоту на 2 м";
-  if (aim > 10 && (Math.abs(dx) > Math.abs(y) || aim > 90))
-    return dx >= 0 ? "Yaw  ·  поверни вправо" : "Yaw  ·  поверни влево";
-  if (pr > 5.45 && dr > -0.25) return "Наклонись к столбу";
-  if (pr < 4.55 && dr < 0.25) return "Уменьши наклон к столбу";
-  if (speed < 2) return "Roll  ·  крен вправо";
-  if (aim > 10) return y > 0 ? "Pitch  ·  подними нос" : "Pitch  ·  опусти нос";
-  if (speed < 3.4) return "Roll  ·  крен вправо";
-  if (speed > 4.6) return "Roll  ·  чуть влево";
-  return "Держи темп";
+  if (up[1] < 0.62 || (ph < 1.73 && (peak > 0.95 || (pr < 4.5 && up[1] < 0.9)))) return "Reduce bank";
+  if (ph < 1.73 && vy < 0.35) return "Throttle +  ·  add thrust";
+  if (ph > 2.27 && vy > -0.35) return "Throttle −  ·  ease off";
+  if (Math.abs(h - 2) > 0.45 || Math.abs(vy) > 1.5) return "Hold height at 2 m";
+  if (aim > 10 && (Math.abs(dx) > Math.abs(y) || aim > 90)) return dx >= 0 ? "Yaw  ·  turn right" : "Yaw  ·  turn left";
+  if (pr > 5.45 && dr > -0.25) return "Lean toward the pole";
+  if (pr < 4.55 && dr < 0.25) return "Lean less toward the pole";
+  if (speed < 2) return "Roll  ·  bank right";
+  if (aim > 10) return y > 0 ? "Pitch  ·  nose up" : "Pitch  ·  nose down";
+  if (speed < 3.4) return "Roll  ·  bank right";
+  if (speed > 4.6) return "Roll  ·  ease left";
+  return "Hold the pace";
 }
 
 // Tolerances also set the relative weight of incidents in the replay.
@@ -62,10 +61,10 @@ export class Coach {
   update(m, dt, input, target) {
     let next = cue(m);
     // When the pilot has already compensated, the vertical speed takes time to follow.
-    const add = next.startsWith("Газ +");
-    const cut = next.startsWith("Газ −");
+    const add = next.startsWith("Throttle +");
+    const cut = next.startsWith("Throttle −");
     if (input && target && (add || cut) && (add ? input[2] >= target[2] - 0.008 : input[2] <= target[2] + 0.008)) {
-      next = "Стабилизируй высоту на 2 м";
+      next = "Hold height at 2 m";
     }
     if (this.candidate !== next) {
       this.candidate = next;
@@ -73,7 +72,7 @@ export class Coach {
     }
     this.delay += dt;
     const vertical =
-      ((add || cut) && Math.abs(m.vy) > 0.35) || this.hint.startsWith("Газ") || next === "Уменьши наклон";
+      ((add || cut) && Math.abs(m.vy) > 0.35) || this.hint.startsWith("Throttle") || next === "Reduce bank";
     if (!this.hint || this.delay >= (vertical ? 0.02 : 0.14)) this.hint = next;
     const { h, r, speed, nx, nz } = m;
     const delta = this.prev

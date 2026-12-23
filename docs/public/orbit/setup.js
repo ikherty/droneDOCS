@@ -59,14 +59,14 @@ export function setup() {
     $("ratePreview").hidden = !ok;
     $("rateMessage").textContent = ok
       ? ""
-      : "Проверь диапазоны. Максимальная скорость должна быть не ниже чувствительности в центре.";
+      : "Check the ranges. The max rate must not be lower than the center sensitivity.";
     if (!ok) return;
     const max = rateAxes.map((_, i) => degrees(profile, i, 1));
     const top = Math.max(...max);
     $("maxRates").replaceChildren(
       ...rateAxes.map((name, i) => {
         const label = document.createElement("div");
-        label.textContent = name + " · " + Math.round(max[i]) + "°/с";
+        label.textContent = name + " · " + Math.round(max[i]) + "°/s";
         const points = Array.from(
           { length: 61 },
           (_, x) => x * 4 + "," + (86 - (degrees(profile, i, x / 60) * 84) / top).toFixed(2),
@@ -77,7 +77,7 @@ export function setup() {
     );
     if (max[0] < 550 || max[1] < 225 || max[2] < 80)
       $("rateMessage").textContent =
-        "На низких рейтах вращение займёт дольше. Тренеру и демопилоту может не хватить высоты для выхода.";
+        "With low rates a rotation takes longer. The coach and demo pilot may run out of height on the exit.";
   }
   function draft() {
     const type = +$("rateType").value;
@@ -97,7 +97,7 @@ export function setup() {
     const columns = [...labels, "Expo"];
     const table = $("rateTable");
     table.replaceChildren();
-    for (const col of ["Ось", ...columns]) {
+    for (const col of ["Axis", ...columns]) {
       const cell = document.createElement("span");
       cell.textContent = col;
       table.append(cell);
@@ -157,6 +157,11 @@ export function setup() {
     get rates() {
       return rates;
     },
+    set rates(profile) {
+      if (!validRates(profile)) return;
+      rates = profile;
+      showProfile();
+    },
     get markers() {
       return markers;
     },
@@ -197,8 +202,8 @@ export function setup() {
         store(key, best);
       }
       $("records").textContent = session.auto
-        ? "Демо не записывается в личные результаты."
-        : "Лучшие попытки · самостоятельно " + (best.manual ?? "—") + " · с помощью " + (best.practice ?? "—");
+        ? "Demos don't count toward your records."
+        : "Best attempts · solo " + (best.manual ?? "—") + " · assisted " + (best.practice ?? "—");
       let note = "";
       if (session.fade) {
         const next = nextHelp(session.strength, completed, score);
@@ -206,10 +211,7 @@ export function setup() {
           $("strength").value = Math.round(next * 100);
           if (next === 0) practice = false;
           showMode();
-          note =
-            next === 0
-              ? "Следующая попытка — самостоятельно."
-              : "В следующей попытке помощь составит " + $("strength").value + "%.";
+          note = next === 0 ? "Next attempt: solo." : "Assistance on the next attempt: " + $("strength").value + "%.";
         }
       }
       $("nextLevel").textContent = note;

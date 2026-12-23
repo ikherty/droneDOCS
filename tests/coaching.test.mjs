@@ -35,9 +35,9 @@ test("the largest altitude loss points back to the stick change and costs points
     }
     assert.equal(error.index, 1000);
     assert.ok(error.peak > 1000 + ticks);
-    assert.match(error.title, /Газ 10%/);
-    assert.ok(samples.slice(1000, 1015).some((s) => s.hint.startsWith("Газ +")));
-    assert.ok(!samples[1002 + ticks].hint.startsWith("Газ +"));
+    assert.match(error.title, /Throttle 10%/);
+    assert.ok(samples.slice(1000, 1015).some((s) => s.hint.startsWith("Throttle +")));
+    assert.ok(!samples[1002 + ticks].hint.startsWith("Throttle +"));
     if (ticks === 40) assert.ok(coach.score < 80);
   }
 });
@@ -45,9 +45,9 @@ test("the largest altitude loss points back to the stick change and costs points
 test("exit failure takes priority over a long minor warning and invalidates recovery credit", () => {
   const coach = new AcroCoach("roll");
   coach.scores.fill(95);
-  const samples = Array.from({ length: 200 }, () => ({ stage: 1, warning: true, hint: "Газ −", score: 90 }));
+  const samples = Array.from({ length: 200 }, () => ({ stage: 1, warning: true, hint: "Throttle −", score: 90 }));
   coach.stage = 3;
-  coach.fail("Перекрут");
+  coach.fail("Over-rotated");
   samples.push(record({ pose: [0, 1, 0, 0, 0, 0, 1, 0, 0, 0] }, zero, coach));
   const result = incident(samples, DT);
   assert.equal(result.index, 200);
@@ -114,7 +114,7 @@ test("setting rates changes the actual Betaflight roll rate and restores default
   assert.ok(b.angle > a.angle * 1.3);
   assert.ok(Math.abs(b.height - a.height) < 0.05);
   assert.ok(Math.abs(c.angle - a.angle) < 3 && Math.abs(d.angle - a.angle) < 1);
-  assert.throws(() => sim.reset("roll", { type: 99 }), /рейтов/);
+  assert.throws(() => sim.reset("roll", { type: 99 }), /rate values/);
 });
 
 test("assistance only blends unselected channels and never promotes a failed or low-scoring run", () => {

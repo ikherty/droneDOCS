@@ -29,7 +29,8 @@ emcmake cmake -S libfpv -B libfpv/build/web -G Ninja -DCMAKE_BUILD_TYPE=Release 
 cmake --build libfpv/build/web --target fpv --parallel "${JOBS:-6}"
 em++ -std=c++17 -O3 -fwasm-exceptions -Ilibfpv/include "$src/bridge.cpp" libfpv/build/web/libfpv.a \
   -lidbfs.js --js-library libfpv/src/web/libfpv_web.js --no-entry -sALLOW_MEMORY_GROWTH \
-  -sMODULARIZE -sEXPORT_ES6 -sEXPORTED_RUNTIME_METHODS=UTF8ToString,HEAPF32 -o flight.js
+  -sMODULARIZE -sEXPORT_ES6 -sFORCE_FILESYSTEM -sEXPORTED_FUNCTIONS=_malloc,_free \
+  -sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToNewUTF8,HEAPF32,FS -o flight.js
 
 # Avoid introducing npm dependencies or a toolchain requirement for the docs build.
 curl -fsSL https://registry.npmjs.org/three/-/three-0.160.1.tgz -o three.tgz
