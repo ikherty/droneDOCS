@@ -8,6 +8,8 @@
   "workers_dev": false,
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Workers Logs: requests (403 origin, 429 rate limit) and rooms closed early.
+  "observability": { "enabled": true },
   // New rooms and Configurator connections per visitor IP and minute, counted
   // per Cloudflare location. The Configurator reconnects after every reboot.
   "ratelimits": [

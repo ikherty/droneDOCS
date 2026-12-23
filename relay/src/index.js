@@ -176,6 +176,8 @@ export class Room extends DurableObject {
   }
 
   async shut({ code, reason } = closing.trainer) {
+    // One line per closed room in Workers Logs; no codes or addresses.
+    if (code !== closing.trainer.code) console.log("room closed:", code, reason);
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.close(code, reason);
