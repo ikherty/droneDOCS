@@ -49,9 +49,15 @@ const bfKey = (config) => "betaflight:" + config.file;
 // `host`: { idle(), flying(), physics (get/set), rates(profile) } from app.js.
 // Setting physics resets the trainer, so it waits until no flight or review runs.
 export function garage(host) {
-  // Saved as { file }. Quads that left the lineup fall back to the default.
+  // Saved as { file }. A quad that left the lineup falls back to the default.
   const saved = read("quad");
-  let config = { file: lineup.some((q) => q.file === saved?.file) && !saved.json ? saved.file : defaultQuad };
+  // Custom builds are gone. Their Betaflight tune moves to the frame they were
+  // based on, unless that frame has its own.
+  if (saved?.json && read("betaflight:custom:" + saved.file) && !read("betaflight:" + saved.file)) {
+    store("betaflight:" + saved.file, read("betaflight:custom:" + saved.file));
+    store("betaflight:custom:" + saved.file, null);
+  }
+  let config = { file: lineup.some((q) => q.file === saved?.file) ? saved.file : defaultQuad };
   let catalog,
     gas = 1;
 
@@ -155,8 +161,11 @@ export function garage(host) {
     } catch (error) {
       note("Could not build the quad: " + error.message, true);
     } finally {
+      const lost = !$("quad").contains(document.activeElement);
       for (const card of $("quadCards").children) card.disabled = false;
       cards();
+      // Disabling the cards dropped keyboard focus: give it back.
+      if (lost && $("quad").open) $("quadCards").querySelector("[aria-pressed=true]").focus();
     }
   }
 

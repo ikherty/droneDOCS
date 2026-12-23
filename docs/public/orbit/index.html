@@ -404,7 +404,7 @@
       </ol>
       <select id="device" aria-label="Device"></select>
       <div id="axes"></div>
-      <p id="prompt"></p>
+      <p id="prompt" role="status"></p>
       <p id="warning" role="status"></p>
       <div class="actions">
         <button id="calibrate">Calibrate</button><button class="primary" id="use">Use this radio</button
@@ -440,8 +440,8 @@
         <section aria-labelledby="cfgTitle">
           <h4 id="cfgTitle">Betaflight Configurator <span id="cfgState"></span></h4>
           <p class="tuning-help">
-            Opens the web Configurator, already connected to this trainer. Turn on Auto-Connect in it so that it comes
-            back after Save and Reboot.
+            Press Connect, then Open Betaflight Configurator: the web Configurator connects to this trainer by itself.
+            Turn on Auto-Connect in it so that it comes back after Save and Reboot.
           </p>
           <div class="actions"><button id="cfgConnect">Connect Configurator</button></div>
           <p id="cfgStatus" role="status"></p>

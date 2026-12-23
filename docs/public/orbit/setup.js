@@ -215,7 +215,10 @@ export function setup() {
         const next = nextHelp(session.strength, completed, score);
         if (next < session.strength) {
           $("strength").value = Math.round(next * 100);
-          if (next === 0) practice = false;
+          if (next === 0) {
+            practice = false;
+            store("training", "solo");
+          }
           showMode();
           note = next === 0 ? "Next attempt: solo." : "Assistance on the next attempt: " + $("strength").value + "%.";
         }

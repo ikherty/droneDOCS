@@ -439,7 +439,6 @@ function update(now) {
     pad.update();
     const found = pad.scan();
     radioFound = found === "found";
-    if (found === "connected") notice = "Radio connected";
     const had = pad.connected;
     controls = pad.read() || zero;
     if (had && !pad.connected) notice = "Radio disconnected · keyboard selected";

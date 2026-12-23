@@ -39,7 +39,38 @@ ORBIT_RELAY=ws://127.0.0.1:8787 npm test # in the repository root
 
 ## Deploy to your own Cloudflare account
 
-1. `npx wrangler login`.
-2. In `wrangler.jsonc`, set `routes` to a domain on that account, or remove `routes` and set `"workers_dev": true`.
-3. `npx wrangler deploy`.
-4. Point `relayUrl` in `docs/public/orbit/configurator.js` at the new address (`wss://…`).
+The Workers Free plan is enough: Durable Objects on SQLite and the rate limits are included, and nothing is billed. A
+card is not needed. Everything below runs from this folder; the dashboard is only needed to create the account and,
+optionally, to look at logs.
+
+1. Sign up at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up). Open **Workers & Pages** once so that the
+   account gets its `<name>.workers.dev` subdomain.
+2. Install Wrangler and sign in. The login opens a browser and stores a token for this machine:
+
+   ```sh
+   npm install
+   npx wrangler login
+   npx wrangler whoami # shows the account the relay will go to
+   ```
+
+3. Choose the address in `wrangler.jsonc`:
+   - **Your own domain** already added to this Cloudflare account: set `routes` to
+     `[{ "pattern": "relay.example.com", "custom_domain": true }]`. Wrangler creates the DNS record and the
+     certificate.
+   - **No domain**: remove `routes` and set `"workers_dev": true`. The relay lives at
+     `orbit-relay.<name>.workers.dev`.
+4. Deploy. The first deploy also creates the Durable Object class from `migrations`; the dashboard cannot do that by
+   itself, which is why the relay is deployed with Wrangler rather than pasted into the online editor:
+
+   ```sh
+   npx wrangler deploy
+   ```
+
+   The output lists the bindings (`ROOM`, `ROOMS`, `JOINS`, the two origin lists) and the address.
+
+5. Check it: `curl https://<address>/` answers with a short text, and with the trainer running locally
+   `ORBIT_RELAY=wss://<address> npm test` in the repository root runs the end-to-end test.
+6. Point `relayUrl` in `docs/public/orbit/configurator.js` at the new address (`wss://…`).
+
+Other useful commands: `npx wrangler tail` streams the relay's logs, and `npx wrangler deploy` again after any change
+to `src/` or `wrangler.jsonc`. If the site moves to another domain, add it to `TRAINER_ORIGINS`.

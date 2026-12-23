@@ -112,7 +112,7 @@ export function radio(browser = window) {
       out.textContent = raw[i].toFixed(2);
     });
     $("calibrate").disabled = raw.length < 4;
-    $("calibrate").textContent = draft ? "Accept · Enter" : "Calibrate";
+    $("calibrate").textContent = draft ? "Accept · Enter" : profile.length === 4 ? "Calibrate again" : "Calibrate";
     $("use").disabled = !!draft || profile.length !== 4 || active?.index === pad?.index;
     $("prompt").textContent = !pad
       ? "Waiting for input…"
@@ -190,7 +190,12 @@ export function radio(browser = window) {
     }
   };
   $("keyboard").onclick = () => {
-    if (active) declined.add(active.id);
+    // Every radio attached now, so that none takes over from the keyboard.
+    try {
+      for (const p of devices()) declined.add(p.id);
+    } catch {
+      /* No Gamepad API: nothing to pick up anyway. */
+    }
     active = null;
     $("radio").close();
   };
