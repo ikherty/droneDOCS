@@ -126,6 +126,17 @@ WEB const char *importDiff(const char *text) {
 
 WEB const char *presetDirectory() { return fpv_preset_directory(); }
 
+// Betaflight's UART1 for the Configurator, carried by the page over a relay
+// (configurator.js). See serial_ws_web.c.
+extern "C" {
+int orbitSerialLink(int uart, int on);
+int orbitSerialPush(int uart, const unsigned char *data, int size);
+int orbitSerialPull(int uart, unsigned char *out, int capacity);
+}
+WEB int serialLink(int on) { return orbitSerialLink(0, on); }
+WEB int serialPush(const unsigned char *data, int size) { return orbitSerialPush(0, data, size); }
+WEB int serialPull(unsigned char *out, int capacity) { return orbitSerialPull(0, out, capacity); }
+
 WEB void respawn() {
     const float p[] = {0, 0, 0}, q[] = {0, 0, 0, 1};
     fpv_drone_repair(drone);

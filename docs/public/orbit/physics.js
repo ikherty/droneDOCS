@@ -170,6 +170,29 @@ export async function createPhysics({ preset: quadName = defaultQuad, json = nul
         .filter(Boolean);
       return { quads, motor: list("motor"), propeller: list("propeller"), battery: list("battery") };
     },
+    // Betaflight's UART1 for the Configurator (configurator.js). While linked,
+    // MSP replies are kept for pull(); the trainer's own CLI is refused.
+    serial: {
+      link: (on) => !!wasm._serialLink(+on),
+      push(bytes) {
+        const ptr = wasm._malloc(bytes.length);
+        try {
+          wasm.HEAPU8.set(bytes, ptr);
+          return wasm._serialPush(ptr, bytes.length);
+        } finally {
+          wasm._free(ptr);
+        }
+      },
+      pull() {
+        const ptr = wasm._malloc(4096);
+        try {
+          const n = wasm._serialPull(ptr, 4096);
+          return wasm.HEAPU8.slice(ptr, ptr + n);
+        } finally {
+          wasm._free(ptr);
+        }
+      },
+    },
     reason: () => wasm.UTF8ToString(wasm._reason()),
     audio() {
       const ptr = wasm._sound() / Float32Array.BYTES_PER_ELEMENT;

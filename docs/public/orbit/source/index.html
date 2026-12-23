@@ -49,11 +49,15 @@
         <a href="../setup.js">settings and results</a>, <a href="../rates.js">rates</a>,
         <a href="../guidance.js">stick targets and per-axis assist</a>, <a href="../acro-coach.js">trick scoring</a>,
         <a href="../acro-pilot.js">quad control</a>, <a href="../replay.js">review</a>,
-        <a href="../quad.js">quad and Betaflight settings</a>
+        <a href="../quad.js">quad and Betaflight settings</a>,
+        <a href="../configurator.js">Configurator link</a>
       </li>
       <li>
         <a href="../physics.js">Physics in the browser</a>, <a href="bridge.cpp" download>bridge.cpp</a>,
-        <a href="build.sh" download>build script</a>
+        <a href="build.sh" download>build script</a>,
+        <a href="serial_ws_web.c" download>serial_ws_web.c</a> (Betaflight's UARTs in the page),
+        <a href="https://github.com/ikherty/droneDOCS/tree/master/relay">relay</a> (Cloudflare Worker that links
+        Betaflight Configurator to the page)
       </li>
       <li>
         <a href="https://github.com/hammerill/libfpv/tree/c3c3384474f3fd4eeb3fcf1da99afa0dc38430b4">libfpv 1.9.1</a>
@@ -90,10 +94,12 @@
     <p>
       The quad comes from the libfpv presets, and its motors, props, battery and frame weight can be swapped. The
       coach's commands are tuned on the Freestyler 5″ 6S. For another quad the trainer measures the hover throttle and
-      scales the throttle commands by it. Betaflight Configurator cannot connect to a web page, so the trainer offers
-      Betaflight's CLI and <code>diff all</code> import. libfpv drops hardware lines, and the trainer sets its own
-      switches: ARM on AUX1 and Air Mode on AUX5. The resulting <code>diff all</code> is kept in the browser for each
-      quad.
+      scales the throttle commands by it. Betaflight's settings can be changed with its CLI, a
+      <code>diff all</code> import or Betaflight Configurator. A web page cannot accept the Configurator's connection,
+      so both connect out to a relay: the page opens a room with a private address, the Configurator connects to it, and
+      the page carries UART1's MSP bytes between the relay and the flight controller. libfpv drops hardware lines, and
+      the trainer sets its own switches: ARM on AUX1 and Air Mode on AUX5. The resulting <code>diff all</code> is kept
+      in the browser for each quad.
     </p>
     <p>
       In the CSV, the pilot_* columns hold the calibrated pilot sticks, target_* the recommendations and assist_* the
@@ -104,7 +110,8 @@
     <h2>Rebuilding the module</h2>
     <p>
       You need Bash, Git, CMake 3.24+, Ninja, uv, curl, tar and OpenSSL. Run the commands below in the folder with
-      bridge.cpp and build.sh. The script downloads the sources and writes the result to the vendor folder next to it.
+      bridge.cpp, serial_ws_web.c and build.sh. The script downloads the sources and writes the result to the vendor
+      folder next to it.
     </p>
     <pre><code>uv python install 3.12
 export EMSDK_PYTHON="$(uv python find --managed-python 3.12)"

@@ -23,6 +23,8 @@ if [[ ! -d libfpv/.git ]]; then
 fi
 [[ $(git -C libfpv rev-parse HEAD) == "$rev" ]] || { echo "Choose a fresh ORBIT_BUILD_DIR." >&2; exit 1; }
 git -C libfpv submodule update --init --depth 1 --jobs 4 -- third_party/{SimITL,betaflight,fmt,zstd}
+# Betaflight's UARTs reach the page instead of being dropped (Configurator support).
+cp "$src/serial_ws_web.c" libfpv/src/server/core/serial_ws_web.c
 export SOURCE_DATE_EPOCH=$(git -C libfpv log -1 --format=%ct)
 emcmake cmake -S libfpv -B libfpv/build/web -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DPython3_EXECUTABLE="$python" -DLIBFPV_BUILD_TESTS=OFF -DLIBFPV_BUILD_EXAMPLES=OFF -DLIBFPV_WITH_OVERLAY=OFF
@@ -30,7 +32,7 @@ cmake --build libfpv/build/web --target fpv --parallel "${JOBS:-6}"
 em++ -std=c++17 -O3 -fwasm-exceptions -Ilibfpv/include "$src/bridge.cpp" libfpv/build/web/libfpv.a \
   -lidbfs.js --js-library libfpv/src/web/libfpv_web.js --no-entry -sALLOW_MEMORY_GROWTH \
   -sMODULARIZE -sEXPORT_ES6 -sFORCE_FILESYSTEM -sEXPORTED_FUNCTIONS=_malloc,_free \
-  -sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToNewUTF8,HEAPF32,FS -o flight.js
+  -sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToNewUTF8,HEAPF32,HEAPU8,FS -o flight.js
 
 # Avoid introducing npm dependencies or a toolchain requirement for the docs build.
 curl -fsSL https://registry.npmjs.org/three/-/three-0.160.1.tgz -o three.tgz

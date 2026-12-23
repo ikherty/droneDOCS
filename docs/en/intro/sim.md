@@ -5,7 +5,7 @@ Why do you need a drone flight simulator, where can you get one, and how do you 
 ::: tip Practice four maneuvers in Acro mode
 Open <a href="/orbit/index.html" target="_blank" rel="noopener">Orbit Lab</a> to practice an orbit, roll, Split-S or powerloop in your browser. Select a maneuver and press **D** for a demo. Use a radio in USB Joystick mode or a keyboard. Enter your Betaflight rates under **Rates and camera**.
 
-Under **Quad** (**K**), pick a libfpv preset or swap the motors, props, battery and frame weight, then paste your quad's `diff all` or Betaflight CLI commands. In **Per axis**, try flying throttle only while the coach handles the other three axes. In **Solo**, you have full control. **T** toggles the target sticks, **L** halves the simulation speed. After a flight, press **P** for replay or **B** to jump to the key moment.
+Under **Quad** (**K**), pick a libfpv preset or swap the motors, props, battery and frame weight, then paste your quad's `diff all` or Betaflight CLI commands, or connect Betaflight Configurator, web or desktop, with a private link (the steps are in the same window). In **Per axis**, try flying throttle only while the coach handles the other three axes. In **Solo**, you have full control. **T** toggles the target sticks, **L** halves the simulation speed. After a flight, press **P** for replay or **B** to jump to the key moment.
 :::
 
 ## Why Do You Need a Simulator?

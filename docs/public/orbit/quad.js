@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Quad choice, custom parts and Betaflight settings. A web page cannot accept
-// the Configurator's connection (libfpv docs/WEB.md), so the trainer offers
-// Betaflight's CLI and `diff all` import instead.
+// Quad choice, custom parts and Betaflight settings: the CLI, `diff all`
+// import and the Configurator over a relay (configurator.js).
 import { createPhysics, defaultQuad, referenceHover, trainerSwitches } from "./physics.js";
+import { configurator, configuratorLink } from "./configurator.js";
 
 const $ = (id) => document.getElementById(id);
 const read = (key) => {
@@ -36,7 +36,8 @@ const empty = "Paste the output of diff all or CLI commands.",
     "The demos and hints are tuned on the Freestyler 5″. On another quad the coach rescales throttle to its hover point but may not manage the trick.";
 const bfKey = (config) => "betaflight:" + (config.json ? "custom" : config.file);
 
-// `host`: { idle(), physics (get/set), rates(profile) } from app.js.
+// `host`: { idle(), flying(), physics (get/set), rates(profile) } from app.js.
+// Setting physics resets the trainer, so it waits until no flight or review runs.
 export function garage(host) {
   let config = read("quad");
   if (!config?.file) config = { file: defaultQuad };
@@ -137,14 +138,37 @@ export function garage(host) {
       hoverNote(),
     );
     labels();
-    host.physics = physics;
+    // In flight or review the Configurator may disconnect; the next start resets anyway.
+    if (host.idle()) host.physics = physics;
     output(lines.filter(Boolean).join("\n\n"));
   }
   const busy = () => {
-    if (host.idle()) return false;
-    output("Stop the flight first.");
+    if (!host.idle()) output("Stop the flight first.");
+    else if (link.state === "linked") output("Disconnect the Configurator first.");
+    else return false;
     return true;
   };
+  const link = configurator({
+    get physics() {
+      return host.physics;
+    },
+    flying: () => host.flying(),
+    status(text, state, address) {
+      $("cfgStatus").textContent = text;
+      $("cfgState").textContent = state === "linked" ? "· Connected" : "";
+      $("cfgConnect").textContent = state === "off" ? "Connect Configurator" : "Disconnect";
+      $("cfgRoom").hidden = !address;
+      $("cfgAddress").textContent = address ?? "";
+      if (address) $("cfgOpen").href = configuratorLink(address);
+    },
+    // The Configurator may have changed modes and saved anything: keep what
+    // Betaflight has now, with the trainer's own switches.
+    closed(physics) {
+      if (physics !== host.physics) return;
+      physics.cli(trainerSwitches);
+      settle(physics, "The Configurator disconnected. Betaflight's settings are saved in this browser for this quad.");
+    },
+  });
 
   async function swap(next, message) {
     $("applyQuad").disabled = true;
@@ -208,6 +232,8 @@ export function garage(host) {
       physics.cli(trainerSwitches);
       settle(physics, result + "\nCommands run and saved in this browser for this quad.");
     };
+    $("cfgConnect").onclick = () => (link.state === "off" ? link.connect() : link.disconnect());
+    addEventListener("pagehide", () => link.leave());
     $("showDiff").onclick = () => {
       if (!busy()) output(host.physics.cli("diff all") ?? cliError);
     };

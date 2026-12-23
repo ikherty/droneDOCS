@@ -19,6 +19,7 @@ const keys = new Set(),
   settings = setup(),
   hangar = garage({
     idle: () => phase === "idle" && !!physics,
+    flying: () => phase === "flight",
     get physics() {
       return physics;
     },

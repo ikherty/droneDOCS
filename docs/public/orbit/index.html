@@ -438,10 +438,9 @@
       </form>
       <h3>Betaflight <span id="bfState"></span></h3>
       <p class="tuning-help">
-        Betaflight Configurator cannot connect to a web page: the browser does not accept incoming connections. Paste
-        the output of diff all from your quad or CLI commands such as set p_roll = 50. The trainer replaces hardware
-        lines, mode switches and the motor protocol with its own. Settings are kept in this browser for each quad
-        separately.
+        Paste the output of diff all from your quad or CLI commands such as set p_roll = 50. The trainer replaces
+        hardware lines, mode switches and the motor protocol with its own. Settings are kept in this browser for each
+        quad separately.
       </p>
       <textarea
         id="cliInput"
@@ -456,6 +455,20 @@
         ><button id="showDiff">Show diff all</button><button id="resetBf">Reset</button>
       </div>
       <pre id="cliOutput" role="status" tabindex="0"></pre>
+      <h3>Betaflight Configurator <span id="cfgState"></span></h3>
+      <p class="tuning-help">
+        Press Connect and the trainer opens a room on a relay with a private address that works until you disconnect or
+        leave the page. The link below opens the web Configurator, which connects to that address. In the desktop
+        Configurator, turn on Expert Mode and manual connection mode in Options and paste the address as the port. Turn
+        on Auto-Connect so that it comes back after Save and Reboot. Only MSP between this page and the Configurator
+        passes through the relay, and it keeps nothing.
+      </p>
+      <div class="actions"><button id="cfgConnect">Connect Configurator</button></div>
+      <p id="cfgStatus" role="status"></p>
+      <p id="cfgRoom" class="tuning-help" hidden>
+        <a id="cfgOpen" target="_blank" rel="noopener">Open Betaflight Configurator</a><br />
+        Address: <code id="cfgAddress"></code>
+      </p>
     </dialog>
     <dialog id="summary" aria-labelledby="points">
       <small id="result"></small>
