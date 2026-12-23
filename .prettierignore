@@ -1,3 +1,5 @@
 node_modules
-*.md
+docs/.vitepress/cache
+docs/.vitepress/dist
 docs/public/orbit/vendor/
+*.md

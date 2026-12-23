@@ -1,4 +1,4 @@
-<style lang="scss">
+<style>
 .image-container {
     display: flex;
     flex-wrap: wrap;

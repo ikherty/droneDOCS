@@ -1,6 +1,4 @@
 {
-  "*.{js,cjs,mjs,ts,vue,md,json}": [
-    "prettier --write",
-    "eslint --fix"
-  ]
+  "*.{js,cjs,mjs,ts,vue,md}": ["prettier --write --ignore-unknown", "eslint --fix"],
+  "*.{json,yml,yaml,css}": "prettier --write"
 }
