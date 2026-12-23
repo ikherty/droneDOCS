@@ -7,7 +7,7 @@ import { Coach, metrics } from "../docs/public/orbit/trainer.js";
 import { AcroCoach } from "../docs/public/orbit/acro-coach.js";
 import { FlightGuide } from "../docs/public/orbit/guidance.js";
 import { preset } from "../docs/public/orbit/rates.js";
-import { changesConfig } from "../docs/public/orbit/quad.js";
+import { changesConfig, lineup } from "../docs/public/orbit/quad.js";
 import { lessons } from "../docs/public/orbit/lessons.js";
 
 function demo(sim, id, gas, rates = preset()) {
@@ -44,6 +44,12 @@ test("every libfpv preset builds and the guide, rescaled to its hover throttle, 
   }
   // A 65 mm 1S whoop lacks the thrust to loop over a 4 m gate.
   assert.deepEqual(missed, ["betafpv-air65-ii/powerloop"]);
+});
+
+test("the quads offered in the trainer are libfpv presets, the default among them", async () => {
+  const files = (await createPhysics()).catalog().quads.map((q) => q.file);
+  for (const { file } of lineup) assert.ok(files.includes(file), file);
+  assert.ok(lineup.some((q) => q.file === defaultQuad));
 });
 
 test("custom parts change the physics of the chosen frame", async () => {

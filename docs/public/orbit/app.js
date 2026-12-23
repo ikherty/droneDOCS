@@ -51,7 +51,8 @@ let phase = "idle",
   focus = -1,
   mistake = null,
   gas = 0,
-  notice = "";
+  notice = "",
+  radioFound = false;
 let auto = false,
   armed = false,
   ctx,
@@ -384,8 +385,9 @@ function render() {
   text("status", flightStatus());
   text("battery", f.voltage.toFixed(1) + " V");
   text("padLabel", pad.connected ? "USB radio" : "Keyboard");
-  text("padAction", pad.connected ? "Set up" : "Connect a radio");
+  text("padAction", pad.connected ? "Set up" : radioFound ? "Radio found · calibrate" : "Connect a radio");
   $("pad").classList.toggle("connected", pad.connected);
+  $("pad").classList.toggle("found", radioFound && !pad.connected);
   $("pace").hidden = replaying;
   text("viewLabel", fpv ? "FPV" : "Overview");
   text("stopLabel", replaying ? "Back to review" : "Stop");
@@ -435,6 +437,9 @@ function update(now) {
   } else if (phase === "idle") {
     debt = 0;
     pad.update();
+    const found = pad.scan();
+    radioFound = found === "found";
+    if (found === "connected") notice = "Radio connected";
     const had = pad.connected;
     controls = pad.read() || zero;
     if (had && !pad.connected) notice = "Radio disconnected · keyboard selected";

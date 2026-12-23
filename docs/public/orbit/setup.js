@@ -23,7 +23,8 @@ export function setup() {
   let rates = validRates(prefs?.rates) ? prefs.rates : preset();
   let tilt = Number.isInteger(prefs?.tilt) && prefs.tilt >= 0 && prefs.tilt <= 55 ? prefs.tilt : 18;
   let markers = prefs?.markers !== false;
-  let practice = false;
+  // Beginners start with the coach on three axes; the choice is remembered.
+  let practice = read("training") !== "solo";
   const inputs = [...$("ownAxes").querySelectorAll("input")];
   const records = {};
   const level = () => (practice ? +$("strength").value / 100 : 0);
@@ -40,10 +41,12 @@ export function setup() {
   $("practice").onclick = () => {
     if (+$("strength").value === 0) $("strength").value = 100;
     practice = true;
+    store("training", "practice");
     showMode();
   };
   $("solo").onclick = () => {
     practice = false;
+    store("training", "solo");
     showMode();
   };
   $("training").oninput = showMode;

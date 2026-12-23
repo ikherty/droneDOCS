@@ -63,11 +63,13 @@
           <section>
             <h2>Training</h2>
             <div class="switch" role="group" aria-label="Training mode">
-              <button id="solo" aria-pressed="true">Solo</button>
-              <button id="practice" aria-pressed="false">Per axis</button>
+              <button id="practice" aria-pressed="true">Per axis</button>
+              <button id="solo" aria-pressed="false">Solo</button>
             </div>
-            <div id="manualNote">You fly all four axes. The coach shows the stick moves and scores the flight.</div>
-            <div id="training" hidden>
+            <div id="manualNote" hidden>
+              You fly all four axes. The coach shows the stick moves and scores the flight.
+            </div>
+            <div id="training">
               <div id="axesTitle">Axes you fly yourself</div>
               <div id="ownAxes" role="group" aria-labelledby="axesTitle">
                 <label><input type="checkbox" value="2" checked />Throttle</label>
@@ -395,80 +397,74 @@
       <button class="close" aria-label="Close">×</button>
       <small>RADIO &nbsp; / &nbsp; MODE 2</small>
       <h2 id="radioTitle">USB radio or keyboard</h2>
-      <p>
-        Switch the radio to USB Joystick and move the sticks. If it does not show up, press a button on it and check the
-        browser's permissions.
-      </p>
+      <ol class="tuning-help">
+        <li>Connect the radio by USB and pick USB Joystick (HID) on its screen.</li>
+        <li>Move a stick: the browser shows a radio only after it moves.</li>
+        <li>Calibrate once. The trainer remembers this radio and picks it up next time.</li>
+      </ol>
       <select id="device" aria-label="Device"></select>
       <div id="axes"></div>
       <p id="prompt"></p>
       <p id="warning" role="status"></p>
       <div class="actions">
         <button id="calibrate">Calibrate</button><button class="primary" id="use">Use this radio</button
-        ><button id="keyboard">Keyboard</button>
+        ><button id="keyboard">Use keyboard</button>
       </div>
     </dialog>
     <dialog id="quad" aria-labelledby="quadTitle">
       <button class="close" aria-label="Close">×</button>
       <small>LIBFPV &nbsp; / &nbsp; BETAFLIGHT</small>
       <h2 id="quadTitle">Quad</h2>
-      <form id="quadForm">
-        <label for="quadPreset">libfpv preset</label>
-        <select id="quadPreset"></select>
-        <p id="quadAbout" class="tuning-help"></p>
-        <details id="quadParts">
-          <summary>Custom parts</summary>
-          <div class="parts">
-            <label for="quadMotor">Motors</label
-            ><select id="quadMotor"></select>
-            <label for="quadProp">Props</label
-            ><select id="quadProp"></select>
-            <label for="quadBattery">Battery</label
-            ><select id="quadBattery"></select>
-            <label for="quadMass">Frame without electronics, g</label
-            ><input id="quadMass" type="number" min="5" max="2000" step="1" required />
-          </div>
-        </details>
-        <p id="quadSpecs"></p>
-        <p id="quadNote" role="status"></p>
-        <div class="actions">
-          <button type="button" id="quadDefaults">Freestyler 5″</button
-          ><button class="primary" type="submit" id="applyQuad">Build</button>
-        </div>
-      </form>
+      <div id="quadCards" role="group" aria-label="Quad"></div>
+      <p id="quadAbout" class="tuning-help"></p>
+      <p id="quadNote" role="status"></p>
       <h3>Betaflight <span id="bfState"></span></h3>
       <p class="tuning-help">
-        Paste the output of diff all from your quad or CLI commands such as set p_roll = 50. The trainer replaces
-        hardware lines, mode switches and the motor protocol with its own. Settings are kept in this browser for each
-        quad separately.
+        Fly with your own quad's tune: paste its <code>diff all</code> backup, or change settings in Betaflight
+        Configurator. The trainer keeps its own hardware lines, mode switches and motor protocol. Settings are kept in
+        this browser for each quad.
       </p>
-      <textarea
-        id="cliInput"
-        rows="5"
-        spellcheck="false"
-        autocomplete="off"
-        aria-label="Betaflight CLI"
-        placeholder="# diff all&#10;set p_roll = 50&#10;save"
-      ></textarea>
-      <div class="actions">
-        <button id="importDiff">Import diff all</button><button id="runCli">Run</button
-        ><button id="showDiff">Show diff all</button><button id="resetBf">Reset</button>
+      <div class="bf-ways">
+        <section aria-labelledby="diffTitle">
+          <h4 id="diffTitle">From your quad's backup</h4>
+          <textarea
+            id="cliInput"
+            rows="4"
+            spellcheck="false"
+            autocomplete="off"
+            aria-label="diff all or CLI commands"
+            placeholder="Paste diff all here"
+          ></textarea>
+          <div class="actions"><button id="importDiff">Import diff all</button></div>
+        </section>
+        <section aria-labelledby="cfgTitle">
+          <h4 id="cfgTitle">Betaflight Configurator <span id="cfgState"></span></h4>
+          <p class="tuning-help">
+            Opens the web Configurator, already connected to this trainer. Turn on Auto-Connect in it so that it comes
+            back after Save and Reboot.
+          </p>
+          <div class="actions"><button id="cfgConnect">Connect Configurator</button></div>
+          <p id="cfgStatus" role="status"></p>
+          <p id="cfgRoom" class="tuning-help" hidden>
+            <a id="cfgOpen" target="_blank" rel="noopener">Open Betaflight Configurator</a><br />
+            Address for the desktop Configurator: <code id="cfgAddress"></code>
+          </p>
+        </section>
       </div>
+      <details id="bfMore">
+        <summary>CLI, current diff and reset</summary>
+        <p class="tuning-help">
+          Run commands from the box above one by one, as in Betaflight's CLI, or see the settings the trainer flies with
+          now. The desktop Configurator connects to the address above as a manual port, with Expert Mode and manual
+          connection mode turned on in its Options. The relay passes only MSP between this page and the Configurator and
+          keeps nothing.
+        </p>
+        <div class="actions">
+          <button id="runCli">Run as CLI</button><button id="showDiff">Show diff all</button
+          ><button id="resetBf">Reset to the preset</button>
+        </div>
+      </details>
       <pre id="cliOutput" role="status" tabindex="0"></pre>
-      <h3>Betaflight Configurator <span id="cfgState"></span></h3>
-      <p class="tuning-help">
-        Press Connect and the trainer opens a room on a relay with a private address that works until you disconnect or
-        leave the page. The link below opens the web Configurator, which connects to that address. In the desktop
-        Configurator, turn on Expert Mode and manual connection mode in Options and paste the address as the port. Turn
-        on Auto-Connect so that it comes back after Save and Reboot. Only MSP between this page and the Configurator
-        passes through the relay, and it keeps nothing.
-      </p>
-      <div class="actions"><button id="cfgConnect">Connect Configurator</button></div>
-      <p id="cfgStatus" role="status"></p>
-      <p id="cfgRoom" class="tuning-help" hidden>
-        <a id="cfgOpen" target="_blank" rel="noopener">Open Betaflight Configurator</a><br />
-        Address: <code id="cfgAddress"></code>
-      </p>
     </dialog>
     <dialog id="summary" aria-labelledby="points">
       <small id="result"></small>

@@ -29,11 +29,7 @@ function openRadio(gp, storage) {
       },
     },
     calibrate: {},
-    use: {
-      focus() {
-        this.focused = true;
-      },
-    },
+    use: {},
     keyboard: {},
     warning: {},
     prompt: {},
@@ -74,9 +70,10 @@ test("USB calibration learns all four axes, survives a reload and rejects a repl
   accept({ 0: 0.86 });
   accept({ 4: -0.87 });
   accept({ 4: 0.94 });
-  assert.equal(ui.use.disabled, false);
-  assert.ok(ui.use.focused);
-  ui.use.onclick();
+  // Calibrated: the radio is in use right away.
+  assert.ok(pad.connected);
+  assert.ok(ui.use.disabled);
+  assert.match(ui.prompt.textContent, /ready/);
   assert.deepEqual(pad.read(), [0, 0, 0, -1]);
 
   const restored = openRadio(gp, storage);
@@ -92,4 +89,30 @@ test("USB calibration learns all four axes, survives a reload and rejects a repl
   gp.connected = false;
   assert.equal(pad.read(), null);
   assert.equal(pad.connected, false);
+});
+
+test("a radio calibrated before is picked up on its own until the pilot switches to the keyboard", () => {
+  const storage = new Map();
+  const gp = { index: 1, id: "USB Joystick", connected: true, axes: [0, 0, -1, 0] };
+  const fresh = openRadio(gp, storage);
+  assert.equal(fresh.pad.scan(), "found");
+  assert.equal(fresh.pad.connected, false);
+
+  const axes = (index, low, high) => ({ index, low, high, center: (low + high) / 2 });
+  storage.set(
+    "orbit-pad-v2:USB Joystick:4",
+    JSON.stringify([axes(0, -1, 1), axes(1, -1, 1), axes(2, -1, 1), axes(3, -1, 1)]),
+  );
+  const known = openRadio(gp, storage);
+  assert.equal(known.pad.scan(), "connected");
+  assert.ok(known.pad.connected);
+  assert.equal(known.pad.scan(), "");
+
+  known.ui.keyboard.onclick();
+  assert.equal(known.pad.scan(), "");
+  assert.equal(known.pad.connected, false);
+  known.ui.radio.open = true;
+  known.pad.update();
+  known.ui.use.onclick();
+  assert.ok(known.pad.connected);
 });

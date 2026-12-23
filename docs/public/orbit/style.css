@@ -1012,6 +1012,9 @@ progress {
 .device-list span:nth-child(3) {
   margin-left: auto;
 }
+#pad.found span:nth-child(3) {
+  color: var(--lime);
+}
 .device-list button:hover:enabled {
   background: #ffffff09;
 }
@@ -1540,13 +1543,40 @@ progress {
 #quad {
   width: min(620px, 94%);
 }
-#quad form {
+#quadCards {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
 }
-#quad label {
-  font: 500 13px/1.4 system-ui;
-  color: #e4edf0;
+#quadCards button {
+  height: auto;
+  padding: 11px 13px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  white-space: normal;
+  border-radius: 12px;
+}
+#quadCards span {
+  font: 400 13px/1.35 system-ui;
+  color: var(--muted);
+}
+#quadCards button[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: var(--lime);
+  background: linear-gradient(130deg, #d4fc5524, #d4fc550b);
+}
+#quadAbout,
+#quadNote {
+  margin: 10px 0 0;
+}
+#quadNote {
+  font-size: 13px;
+  color: var(--muted);
+}
+#quadNote.warn {
+  color: #ffb890;
 }
 #quad h3 {
   margin: 22px 0 0;
@@ -1554,51 +1584,51 @@ progress {
   border-top: 1px solid var(--border);
   font-size: 17px;
 }
-#quad h3 span {
+#quad h3 span,
+#quad h4 span {
   color: var(--muted);
   font-weight: 500;
 }
-#quadAbout,
-#quadSpecs {
+#quad h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.bf-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.bf-ways section {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.bf-ways .tuning-help {
+  margin: 0 0 10px;
+}
+.bf-ways .actions {
   margin: 0;
 }
-#quadSpecs {
-  font: 500 13px var(--mono);
-  color: var(--cyan);
+#cfgStatus:not(:empty),
+#cfgRoom {
+  margin: 10px 0 0;
 }
-#quadNote {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+#cfgAddress {
+  word-break: break-all;
 }
-#quadNote.warn {
-  color: #ffb890;
+#bfMore {
+  margin-top: 14px;
 }
-#quadParts summary {
+#bfMore summary {
   cursor: pointer;
   font: 600 13px system-ui;
-  color: var(--lime);
+  color: var(--muted);
 }
-#quadParts .parts {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 8px 12px;
-  margin-top: 10px;
-}
-#quadParts select {
-  min-width: 0;
-}
-@media (max-width: 520px) {
-  #quadParts .parts {
+@media (max-width: 560px) {
+  .bf-ways {
     grid-template-columns: 1fr;
-    gap: 4px;
-  }
-  #quadParts label:not(:first-child) {
-    margin-top: 6px;
   }
 }
-#quadMass,
 #cliInput {
   font: 13px var(--mono);
   color: inherit;
@@ -1610,7 +1640,7 @@ progress {
 #cliInput {
   width: 100%;
   resize: vertical;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 #cliOutput {
   margin: 12px 0 0;
@@ -1627,4 +1657,7 @@ progress {
   padding: 12px;
   border-radius: 8px;
   background: #0b1820;
+}
+#radio ol {
+  padding-left: 20px;
 }

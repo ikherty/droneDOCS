@@ -54,19 +54,26 @@ export function radio(browser = window) {
     draft = null,
     signature = "",
     rows = [];
+  // Radios the pilot switched away from: not picked up again on their own.
+  const declined = new Set();
+  function saved(p) {
+    try {
+      const axes = JSON.parse(browser.localStorage.getItem(key(p)));
+      if (validProfile(axes, p.axes)) return axes;
+    } catch {
+      /* Corrupt or unavailable storage. A session profile still works. */
+    }
+    return [];
+  }
   function choose(p) {
     device = p;
     draft = null;
-    profile = [];
+    profile = p ? saved(p) : [];
     $("warning").textContent = "";
-    if (p) {
-      try {
-        const saved = JSON.parse(browser.localStorage.getItem(key(p)));
-        if (validProfile(saved, p.axes)) profile = saved;
-      } catch {
-        /* Corrupt or unavailable storage. A session profile still works. */
-      }
-    }
+  }
+  function use(p, axes) {
+    declined.delete(p.id);
+    active = { index: p.index, id: p.id, count: p.axes.length, axes };
   }
   function update() {
     if (!$("radio").open) return;
@@ -106,16 +113,18 @@ export function radio(browser = window) {
     });
     $("calibrate").disabled = raw.length < 4;
     $("calibrate").textContent = draft ? "Accept · Enter" : "Calibrate";
-    $("use").disabled = !!draft || profile.length !== 4;
+    $("use").disabled = !!draft || profile.length !== 4 || active?.index === pad?.index;
     $("prompt").textContent = !pad
       ? "Waiting for input…"
       : raw.length < 4
       ? "Four axes are needed"
       : draft
       ? draft.step + 1 + "/9 · " + steps[draft.step] + " — hold it and press Enter"
+      : active?.index === pad.index
+      ? "Radio ready. Close this window and fly."
       : profile.length === 4
-      ? "Profile ready. Lower the throttle."
-      : "Lower the throttle first. Move one axis at a time to its stop.";
+      ? "Calibrated before. Press Use this radio."
+      : "Press Calibrate and follow the steps, one stick at a time.";
   }
   $("calibrate").onclick = () => {
     update();
@@ -167,19 +176,21 @@ export function radio(browser = window) {
       } catch {
         $("warning").textContent = "Profile saved for this session only.";
       }
+      // Calibrated: fly with it right away.
+      use(device, profile);
       update();
-      $("use").focus();
       return;
     }
     update();
   };
   $("use").onclick = () => {
     if (device && profile.length === 4) {
-      active = { index: device.index, id: device.id, count: device.axes.length, axes: profile };
+      use(device, profile);
       $("radio").close();
     }
   };
   $("keyboard").onclick = () => {
+    if (active) declined.add(active.id);
     active = null;
     $("radio").close();
   };
@@ -188,6 +199,26 @@ export function radio(browser = window) {
   };
   return {
     update,
+    // Plug and play: a radio calibrated before is used as soon as it shows
+    // up. Returns "connected", "found" for one that needs calibrating, or "".
+    scan() {
+      if (active) return "";
+      let pads = [];
+      try {
+        pads = devices();
+      } catch {
+        return "";
+      }
+      for (const p of pads) {
+        if (declined.has(p.id)) continue;
+        const axes = saved(p);
+        if (axes.length === 4) {
+          use(p, axes);
+          return "connected";
+        }
+      }
+      return pads.some((p) => p.axes.length >= 4 && !declined.has(p.id)) ? "found" : "";
+    },
     get connected() {
       return !!active;
     },

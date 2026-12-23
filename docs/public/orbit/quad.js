@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Quad choice, custom parts and Betaflight settings: the CLI, `diff all`
-// import and the Configurator over a relay (configurator.js).
+// Quad choice and Betaflight settings: `diff all` import, the CLI and the
+// Configurator over a relay (configurator.js).
 import { createPhysics, defaultQuad, referenceHover, trainerSwitches } from "./physics.js";
 import { configurator, configuratorLink } from "./configurator.js";
 
@@ -28,37 +28,44 @@ export const changesConfig = (text) =>
     .map((line) => line.trim().split(/\s+/)[0].toLowerCase())
     .some((cmd) => cmd && !cmd.startsWith("#") && !readOnly.has(cmd));
 
-const grams = (kg) => Math.round(kg * 1000);
+// A few classes that fly clearly differently, out of libfpv's presets.
+export const lineup = [
+  {
+    file: "betafpv-air65-ii",
+    name: "Tiny whoop",
+    about: "65 mm, ducted props. Slow and forgiving, for flying indoors.",
+  },
+  { file: "skydart350", name: "3.5″", about: "Light and nimble. Shrugs off crashes." },
+  { file: defaultQuad, name: "5″ Freestyle", about: "The most common class. The coach and demos are tuned on it." },
+  { file: "propeater-5", name: "5″ Racer", about: "Lighter and sharper than the freestyler, built for speed." },
+];
 const empty = "Paste the output of diff all or CLI commands.",
   cliError = "Betaflight did not run the commands.",
   importError = "Could not import the diff. Paste the output of diff all or dump.",
   demoWarning =
-    "The demos and hints are tuned on the Freestyler 5″. On another quad the coach rescales throttle to its hover point but may not manage the trick.";
-const bfKey = (config) => "betaflight:" + (config.json ? "custom:" : "") + config.file;
+    "The demos and hints are tuned on the 5″ Freestyle. On another quad the coach rescales throttle to its hover point but may not manage the trick.";
+const bfKey = (config) => "betaflight:" + config.file;
 
 // `host`: { idle(), flying(), physics (get/set), rates(profile) } from app.js.
 // Setting physics resets the trainer, so it waits until no flight or review runs.
 export function garage(host) {
-  let config = read("quad");
-  if (!config?.file) config = { file: defaultQuad };
+  // Saved as { file }. Quads that left the lineup fall back to the default.
+  const saved = read("quad");
+  let config = { file: lineup.some((q) => q.file === saved?.file) && !saved.json ? saved.file : defaultQuad };
   let catalog,
     gas = 1;
 
   async function build(next) {
     const betaflight = read(bfKey(next)) ?? "";
-    const physics = await createPhysics({ preset: next.file, json: next.json, tune: next.tune, betaflight });
+    const physics = await createPhysics({ preset: next.file, betaflight });
     return { physics, betaflight };
   }
   function measure(physics, next, betaflight) {
     // The guide was tuned on the default quad with libfpv's settings.
-    gas = next.file === defaultQuad && !next.json && !betaflight ? 1 : physics.hover() / referenceHover;
-  }
-  function base() {
-    return catalog.quads.find((q) => q.file === config.file) ?? catalog.quads.find((q) => q.file === defaultQuad);
+    gas = next.file === defaultQuad && !betaflight ? 1 : physics.hover() / referenceHover;
   }
   function name() {
-    const preset = base()?.json.name ?? "Freestyler 5″";
-    return config.json ? "Custom · based on " + preset : preset;
+    return lineup.find((q) => q.file === config.file).name;
   }
   function labels() {
     const own = !!read(bfKey(config));
@@ -66,48 +73,10 @@ export function garage(host) {
     $("briefQuad").textContent = name();
     $("bfState").textContent = "· " + (own ? "Your settings" : "Preset settings");
   }
-  function option(select, items, value) {
-    select.replaceChildren(...items.map((item) => new Option(item.name, item.name)));
-    select.value = value;
-  }
-  function draft() {
-    const preset = catalog.quads.find((q) => q.file === $("quadPreset").value);
-    const parts = {
-      motor: $("quadMotor").value,
-      propeller: $("quadProp").value,
-      battery: $("quadBattery").value,
-      mass: $("quadMass").valueAsNumber / 1000,
-    };
-    const { json } = preset;
-    const same =
-      parts.motor === json.motor &&
-      parts.propeller === json.propeller &&
-      parts.battery === json.battery &&
-      grams(parts.mass) === grams(json.mass);
-    if (same) return { file: preset.file };
-    return { file: preset.file, json: { ...json, ...parts, name: "Orbit Lab custom" }, tune: preset.tune };
-  }
-  function specs() {
-    const find = (kind, value) => catalog[kind].find((c) => c.name === value);
-    const motor = find("motor", $("quadMotor").value),
-      prop = find("propeller", $("quadProp").value),
-      battery = find("battery", $("quadBattery").value);
-    const frame = $("quadMass").valueAsNumber / 1000 || 0;
-    const total = frame + 4 * (motor?.mass ?? 0) + 4 * (prop?.mass ?? 0) + (battery?.mass ?? 0);
-    const parts = [motor?.name, prop?.name, battery?.name].map((part) => part ?? "—");
-    $("quadSpecs").textContent = "≈ " + [grams(total) + " g", ...parts].join(" · ");
-  }
-  function choose(file, parts = null) {
-    const preset = catalog.quads.find((q) => q.file === file) ?? base();
-    $("quadPreset").value = preset.file;
-    $("quadAbout").textContent = preset.json.description ?? "";
-    const json = { ...preset.json, ...parts };
-    option($("quadMotor"), catalog.motor, json.motor);
-    option($("quadProp"), catalog.propeller, json.propeller);
-    option($("quadBattery"), catalog.battery, json.battery);
-    $("quadMass").value = grams(json.mass);
-    $("quadParts").open = !!parts;
-    specs();
+  function cards() {
+    for (const card of $("quadCards").children) card.setAttribute("aria-pressed", String(card.value === config.file));
+    const preset = catalog.quads.find((q) => q.file === config.file)?.json;
+    $("quadAbout").textContent = preset?.description ?? "";
   }
   function note(message, warn = false) {
     $("quadNote").textContent = message;
@@ -115,7 +84,7 @@ export function garage(host) {
   }
   function hoverNote() {
     const hover = "Hover throttle about " + Math.round(gas * referenceHover * 100) + "%.";
-    return gas === 1 && !config.json ? hover : hover + " " + demoWarning;
+    return gas === 1 ? hover : hover + " " + demoWarning;
   }
   function output(text) {
     $("cliOutput").textContent = text;
@@ -173,35 +142,43 @@ export function garage(host) {
   });
 
   async function swap(next, message) {
-    $("applyQuad").disabled = true;
+    for (const card of $("quadCards").children) card.disabled = true;
     note("Building the quad…");
     try {
       const { physics, betaflight } = await build(next);
       config = next;
-      store("quad", next.file === defaultQuad && !next.json ? null : next);
+      store("quad", next.file === defaultQuad ? null : next);
       measure(physics, next, betaflight);
       host.physics = physics;
       labels();
-      note(message ?? hoverNote(), gas !== 1 || !!next.json);
+      note(message ?? hoverNote(), gas !== 1);
     } catch (error) {
       note("Could not build the quad: " + error.message, true);
     } finally {
-      $("applyQuad").disabled = false;
+      for (const card of $("quadCards").children) card.disabled = false;
+      cards();
     }
   }
 
   function bind() {
-    $("quadPreset").replaceChildren(...catalog.quads.map((q) => new Option(q.json.name, q.file)));
-    $("quadPreset").onchange = () => choose($("quadPreset").value);
-    for (const id of ["quadMotor", "quadProp", "quadBattery", "quadMass"]) $(id).oninput = specs;
-    $("quadDefaults").onclick = () => choose(defaultQuad);
-    $("quadForm").onsubmit = (e) => {
-      e.preventDefault();
-      if (!busy() && $("quadForm").reportValidity()) swap(draft());
-    };
+    $("quadCards").replaceChildren(
+      ...lineup.map((q) => {
+        const card = document.createElement("button");
+        const title = document.createElement("strong");
+        const about = document.createElement("span");
+        card.value = q.file;
+        title.textContent = q.name;
+        about.textContent = q.about;
+        card.append(title, about);
+        card.onclick = () => {
+          if (q.file !== config.file && !busy()) swap({ file: q.file });
+        };
+        return card;
+      }),
+    );
     $("quadButton").onclick = () => {
-      choose(config.file, config.json);
-      note(hoverNote(), gas !== 1 || !!config.json);
+      cards();
+      note(hoverNote(), gas !== 1);
       labels();
       $("quad").showModal();
     };
