@@ -144,7 +144,11 @@ export const shared = defineConfig({
       },
     },
   },
-  vite: { plugins: [ViteImageOptimizer()] },
+  vite: {
+    plugins: [ViteImageOptimizer()],
+    // docker/compose.local.yaml sets this: file events from a bind mount do not always reach the container
+    server: { watch: { usePolling: process.env.DOCS_WATCH_POLLING === "true" } },
+  },
 });
 
 function excerpt(content: string) {

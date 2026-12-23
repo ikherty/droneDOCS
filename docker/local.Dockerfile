@@ -1,12 +1,16 @@
-FROM node:16.19.1-slim as build
+FROM node:26-slim
+
+# Node 26 images ship without Yarn
+RUN npm install --global yarn@1.22.22
 
 WORKDIR /code/droneDOCS
+RUN chown node:node /code/droneDOCS
+USER node
 
-COPY package.json .
-COPY yarn.lock .
-RUN yarn install --frozen-lockfile
+COPY --chown=node:node package.json yarn.lock ./
+RUN yarn install --frozen-lockfile && yarn cache clean
 
-# default vitepress port
+# Default VitePress port
 EXPOSE 5173
 
-CMD npx vitepress dev docs --host
+CMD ["yarn", "dev"]
