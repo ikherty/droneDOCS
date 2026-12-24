@@ -8,4 +8,4 @@ node_modules
 docs/.vitepress/cache
 docs/.vitepress/dist
 
-yarn-error.log
+pnpm-debug.log*

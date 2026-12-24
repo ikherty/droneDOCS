@@ -12,22 +12,22 @@
 
 ## Локальный запуск и отладка
 
-### С помощью yarn
+### С помощью pnpm
 
-Нужен Node.js 22.22 или новее (в CI и Docker используется версия из `.node-version`) и Yarn 1.
+Нужен Node.js 22.22 или новее (в CI и Docker используется версия из `.node-version`) и [pnpm](https://pnpm.io/installation). Нужную версию pnpm он сам возьмёт из поля `packageManager` в `package.json`.
 
 ```shell
-yarn install
-yarn dev
+pnpm install
+pnpm dev
 ```
 
 Перед коммитом husky сам прогоняет Prettier и ESLint по изменённым файлам. Вручную:
 
 ```shell
-yarn format       # Prettier по всему проекту (статьи *.md он не трогает)
-yarn lint         # ESLint, включая блоки кода в статьях
-yarn typecheck    # проверка типов TypeScript и .vue (vue-tsc)
-yarn build        # то же, что собирает CI
+pnpm format       # Prettier по всему проекту (статьи *.md он не трогает)
+pnpm lint         # ESLint, включая блоки кода в статьях
+pnpm typecheck    # проверка типов TypeScript и .vue (vue-tsc)
+pnpm build        # то же, что собирает CI
 ```
 
 На каждый pull request GitHub Actions проверяет форматирование, линт, типы и сборку, а после слияния в `master` выкладывает сайт.

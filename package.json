@@ -7,6 +7,7 @@
   "repository": "https://github.com/ikherty/droneDOCS.git",
   "author": "ikherty <ikherty@gmail.com>",
   "license": "MIT",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=22.22.1"
   },
@@ -15,7 +16,7 @@
     "dev": "vitepress dev docs --host",
     "build": "vitepress build docs",
     "preview": "vitepress preview docs",
-    "build-preview": "yarn build && yarn preview",
+    "build-preview": "pnpm build && pnpm preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "vue-tsc --noEmit",
@@ -24,7 +25,8 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "vitepress": "2.0.0-alpha.21"
+    "vitepress": "2.0.0-alpha.21",
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
