@@ -117,14 +117,14 @@ export function radio(browser = window) {
     $("prompt").textContent = !pad
       ? "Waiting for input…"
       : raw.length < 4
-      ? "Four axes are needed"
-      : draft
-      ? draft.step + 1 + "/9 · " + steps[draft.step] + " — hold it and press Enter"
-      : active?.index === pad.index
-      ? "Radio ready. Close this window and fly."
-      : profile.length === 4
-      ? "Calibrated before. Press Use this radio."
-      : "Press Calibrate and follow the steps, one stick at a time.";
+        ? "Four axes are needed"
+        : draft
+          ? draft.step + 1 + "/9 · " + steps[draft.step] + " — hold it and press Enter"
+          : active?.index === pad.index
+            ? "Radio ready. Close this window and fly."
+            : profile.length === 4
+              ? "Calibrated before. Press Use this radio."
+              : "Press Calibrate and follow the steps, one stick at a time.";
   }
   $("calibrate").onclick = () => {
     update();
@@ -208,7 +208,7 @@ export function radio(browser = window) {
     // up. Returns "connected", "found" for one that needs calibrating, or "".
     scan() {
       if (active) return "";
-      let pads = [];
+      let pads;
       try {
         pads = devices();
       } catch {
