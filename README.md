@@ -27,10 +27,11 @@ pnpm dev
 pnpm format       # Prettier по всему проекту (статьи *.md он не трогает)
 pnpm lint         # ESLint, включая блоки кода в статьях
 pnpm typecheck    # проверка типов TypeScript и .vue (vue-tsc)
+pnpm test         # тесты Orbit Lab (node --test)
 pnpm build        # то же, что собирает CI
 ```
 
-На каждый pull request GitHub Actions проверяет форматирование, линт, типы и сборку, а после слияния в `master` выкладывает сайт.
+На каждый pull request GitHub Actions проверяет форматирование, линт, типы, тесты и сборку, а после слияния в `master` выкладывает сайт.
 
 ### С помощью Docker
 1. Запустить докер контейнер
