@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: deploy
-  cancel-in-progress: true
+  # Let a running deploy finish; a newer push waits and then deploys its own build
+  cancel-in-progress: false
 
 permissions:
   contents: write
