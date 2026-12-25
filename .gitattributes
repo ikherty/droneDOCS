@@ -1,0 +1,3 @@
+docs/public/orbit/vendor/* linguist-generated=true
+docs/public/orbit/vendor/*.wasm binary
+docs/public/orbit/source/build.sh text eol=lf

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e171c" />
+    <title>Orbit Lab — FPV trainer · droneDocs</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="sim" data-phase="idle">
+      <section id="launch" aria-label="Flight setup">
+        <div class="menu-head">
+          <div class="logo">
+            <svg aria-hidden="true" viewBox="0 0 42 42" stroke-width="3">
+              <ellipse cx="21" cy="21" rx="20" ry="10" transform="rotate(-35 21 21)" />
+              <circle cx="21" cy="21" r="4" fill="currentColor" stroke="none" />
+              <circle cx="35" cy="9" r="4.3" fill="currentColor" stroke="#0e171c" stroke-width="2" />
+            </svg>
+            <span>ORBIT<span>LAB</span></span>
+          </div>
+
+          <span class="chip">ACRO</span>
+        </div>
+        <div class="setup">
+          <section aria-labelledby="lessonsTitle">
+            <h2 id="lessonsTitle">Exercise</h2>
+            <div id="lessonCards">
+              <button data-course="orbit">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <ellipse cx="80" cy="40" rx="50" ry="19" stroke-dasharray="5 4" />
+                  <path class="pylon" d="M80 44V14" />
+                  <path class="mark" d="M80 33v-6" />
+                  <path class="arrow" d="m99 52 11 3-8 8" />
+                </svg>
+              </button>
+              <button data-course="roll">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <path stroke-dasharray="4 4" d="M94 61A27 27 0 1 1 104 50" />
+                  <path class="arrow" d="m99 41 5 10 10-5" />
+                  <path class="wing" d="M57 44l46-12M65 36l4 14m22-22 4 14" />
+                  <circle class="hub" cx="80" cy="38" r="5" />
+                </svg>
+              </button>
+              <button data-course="split">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <path stroke-dasharray="5 4" d="M23 15h70c41 0 41 46 0 46H43" />
+                  <path class="arrow" d="m51 54-10 7 10 7" />
+                  <path class="wing" d="M64 16h26m-23 0v7m20-7v7" />
+                  <circle class="hub" cx="77" cy="16" r="5" />
+                </svg>
+              </button>
+              <button data-course="powerloop">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <path class="gate" d="M66 70V34h28v36" />
+                  <path stroke-dasharray="5 4" d="M20 56h81c49 0 47-46-17-46-54 0-67 46-31 46h82" />
+                  <path class="arrow" d="m88 4-9 6 9 6m39 33 10 7-10 7" />
+                </svg>
+              </button>
+            </div>
+          </section>
+          <section>
+            <h2>Training</h2>
+            <div class="switch" role="group" aria-label="Training mode">
+              <button id="practice" aria-pressed="true">Per axis</button>
+              <button id="solo" aria-pressed="false">Solo</button>
+            </div>
+            <div id="manualNote" hidden>
+              You fly all four axes. The coach shows the stick moves and scores the flight.
+            </div>
+            <div id="training">
+              <div id="axesTitle">Axes you fly yourself</div>
+              <div id="ownAxes" role="group" aria-labelledby="axesTitle">
+                <label><input type="checkbox" value="2" checked />Throttle</label>
+                <label><input type="checkbox" value="0" />Roll</label>
+                <label><input type="checkbox" value="1" />Pitch</label>
+                <label><input type="checkbox" value="3" />Yaw</label>
+              </div>
+              <label for="strength" class="spread"
+                >Assist on the other axes <output id="amount" for="strength">100%</output></label
+              >
+              <input
+                id="strength"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value="100"
+                aria-label="Assist on the other axes"
+              />
+              <label><input id="fade" type="checkbox" /> Lower assist by 25 points after a score of 80+</label>
+              <div id="autoGas" hidden>The coach adds throttle after the start.</div>
+            </div>
+          </section>
+          <section class="device-list" aria-label="Pre-flight settings">
+            <button id="pad" aria-haspopup="dialog" title="USB radio or keyboard (J)">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M7 6h10c3 0 4 4 5 10 .4 3-2.8 4-4.4 2l-2.4-3H8.8l-2.4 3C4.8 20 1.6 19 2 16 3 10 4 6 7 6Z" />
+                <path d="M8 9v4m-2-2h4m5 1h.1m2-2h.1" />
+              </svg>
+              <span id="padLabel">Keyboard</span><span id="padAction">Connect a radio</span
+              ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+            <button id="quadButton" aria-haspopup="dialog" title="Quad and Betaflight (K)">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="5.5" cy="5.5" r="3" />
+                <circle cx="18.5" cy="5.5" r="3" />
+                <circle cx="5.5" cy="18.5" r="3" />
+                <circle cx="18.5" cy="18.5" r="3" />
+                <path d="m8 8 2.5 2.5m3 0L16 8m-2.5 5.5L16 16m-5.5-2.5L8 16" />
+                <rect x="10" y="10" width="4" height="4" rx="1" />
+              </svg>
+              <span>Quad</span><span id="quadLabel">Freestyler 5″</span
+              ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+            <button id="settings" aria-haspopup="dialog" title="Betaflight rates, camera tilt and hints">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M4 7h3m5 0h8M4 17h9m5 0h2" />
+                <circle cx="9.5" cy="7" r="2.5" />
+                <circle cx="15.5" cy="17" r="2.5" />
+              </svg>
+              <span>Rates and camera</span><span id="profileLabel">Actual · 18°</span
+              ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+          </section>
+        </div>
+        <div class="launch-foot">
+          <div id="preflight" role="status">Starting the simulator…</div>
+          <div class="start-row">
+            <button id="fly" class="primary" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor" /></svg
+              ><span id="flyLabel">Start flying</span><kbd>Space</kbd>
+            </button>
+            <button id="demo" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="m10 8.5 5.5 3.5-5.5 3.5Z" fill="currentColor" stroke-width="1" /></svg
+              >Demo <kbd>D</kbd>
+            </button>
+          </div>
+        </div>
+      </section>
+      <canvas id="scene" aria-label="Flying field"></canvas>
+      <section id="brief" aria-labelledby="mission">
+        <small>BETAFLIGHT SITL &nbsp; / &nbsp; <span id="briefQuad">Freestyler 5″</span></small>
+        <h2 id="mission">Orbit</h2>
+        <div id="goal"></div>
+        <button id="help" aria-haspopup="dialog">How to fly it <kbd>H</kbd></button>
+      </section>
+      <div id="cross" hidden aria-hidden="true"></div>
+      <aside class="telemetry glass" aria-label="Telemetry">
+        <div class="brand" title="Orbit Lab · Betaflight SITL">
+          <div class="logo">
+            <svg aria-hidden="true" viewBox="0 0 42 42" stroke-width="3">
+              <ellipse cx="21" cy="21" rx="20" ry="10" transform="rotate(-35 21 21)" />
+              <circle cx="21" cy="21" r="4" fill="currentColor" stroke="none" />
+              <circle cx="35" cy="9" r="4.3" fill="currentColor" stroke="#0e171c" stroke-width="2" />
+            </svg>
+            <span>ORBIT<span>LAB</span></span>
+          </div>
+          <span class="system"><b id="led"></b><span id="status">Loading</span></span>
+        </div>
+        <div class="exercise">
+          <h1 id="title">Orbit</h1>
+          <span class="count"><b id="laps">0.00</b><span id="lapGoal"> / 2 laps</span></span>
+        </div>
+        <div class="track"><div id="progress"></div></div>
+        <div class="stats">
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V4m-5 5 5-5 5 5M4 20h16" /></svg>Height
+            <strong id="height">0.0</strong><span id="altGoal"> / 2 m</span>
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m12 12 6.4-6.4" />
+              <circle cx="12" cy="12" r="1" /></svg
+            ><span class="statName" id="turnLabel">Radius</span><strong id="radius">5.0</strong
+            ><span id="turnGoal"> / 5 m</span>
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3.3 18a10 10 0 1 1 17.4 0M12 14l5-6" />
+              <circle cx="12" cy="14" r="1.5" /></svg
+            >Speed <strong id="speed">0.0</strong><span id="speedGoal"> / 4 m/s</span>
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="7" />
+              <path d="M2 12h5m10 0h5M12 2v5m0 10v5" /></svg
+            ><span class="statName" id="aimLabel">Aim</span> <strong id="aim">0°</strong>
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 18 7-6 7 6m-14-7 7-6 7 6" /></svg>Throttle
+            <strong id="throttle">0%</strong>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span class="power" title="Betaflight SITL"
+            ><svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="2" y="6" width="17" height="12" rx="2" />
+              <path d="M22 10v4M6 10v4m4-4v4m4-4v4" /></svg
+            ><span id="battery"></span
+          ></span>
+          <span class="points" title="Attempt score" aria-label="Attempt score"><b id="score">—</b> / 100</span>
+        </div>
+      </aside>
+      <div class="controls">
+        <nav class="tools glass" aria-label="Radio and mode">
+          <span id="mode" title="Betaflight · no self-leveling">Acro</span
+          ><button id="pace" aria-label="Fly at half speed" title="Half speed (L)" aria-pressed="false">1×</button>
+          <button id="audio" aria-pressed="false" title="Sound on" aria-label="Sound">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M11 4 6 9H3v6h3l5 5Z" />
+              <path class="off" d="m16 10 5 5m0-5-5 5" />
+              <path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+            </svg>
+          </button>
+
+          <button id="full" title="Full screen" aria-label="Full screen">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path class="expand" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" />
+              <path class="contract" d="M9 4v5H4m16 0h-5V4m-6 16v-5H4m16 0h-5v5" />
+            </svg>
+          </button>
+          <button id="hud" title="Hide interface (U)" aria-label="Hide interface (U)" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="2.5" y="4" width="19" height="16" rx="3" />
+              <path d="M7 8v5m4-5h6M8 16h8" />
+            </svg>
+          </button>
+        </nav>
+        <aside class="camera glass" aria-label="Camera and hints">
+          <button id="view" title="Switch camera (C)">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="2.5" y="6" width="13" height="12" rx="2" />
+              <path d="m16 10 5-3v10l-5-3" /></svg
+            ><span id="viewLabel">Overview</span><kbd>C</kbd>
+          </button>
+          <button id="guides" aria-pressed="true" title="Path and hints (G)">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <ellipse cx="12" cy="12" rx="11" ry="5.6" transform="rotate(-35 12 12)" stroke-dasharray="4.3 3.2" />
+              <circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg
+            ><span>Hints</span><kbd>G</kbd>
+          </button>
+
+          <button id="markers" aria-pressed="true" title="Show or hide stick targets (T)">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" /></svg
+            ><span>Stick targets</span><kbd>T</kbd>
+          </button>
+        </aside>
+      </div>
+      <section class="sticks left" aria-label="Left stick">
+        <div><i></i><b class="target" hidden></b><b class="applied" hidden></b></div>
+        <small><span data-axis="3">Yaw</span> / <span data-axis="2">Throttle</span></small>
+      </section>
+      <section class="sticks end" aria-label="Right stick">
+        <div><i></i><b class="target" hidden></b><b class="applied" hidden></b></div>
+        <small><span data-axis="0">Roll</span> / <span data-axis="1">Pitch</span></small>
+      </section>
+      <div class="dock glass">
+        <div class="feedback">
+          <div id="legend">
+            <span id="helpLevel"></span>
+            <span class="dotLabel" id="pilotKey">Your sticks</span>
+            <span class="targetLabel" id="targetKey">Target</span>
+            <span class="appliedLabel" id="outputKey">Sent to quad</span>
+          </div>
+          <div id="hint" role="status"></div>
+        </div>
+        <button id="stop" title="End and review the flight"><span id="stopLabel">Stop</span><kbd>Space</kbd></button>
+        <button id="pause" hidden>Pause</button>
+        <div id="scrub" hidden>
+          <label
+            ><span class="timeline"
+              ><input id="seek" aria-label="Replay time" type="range" min="1" value="1" /><i
+                id="cueMark"
+                hidden
+              ></i></span
+            ><output id="clock"></output
+          ></label>
+        </div>
+        <button id="reset" title="Back to start (R)" aria-label="Back to start">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></svg><kbd>R</kbd>
+        </button>
+      </div>
+    </main>
+    <dialog id="tuning" aria-labelledby="tuningTitle">
+      <button class="close" aria-label="Close without saving">×</button>
+      <small>BETAFLIGHT &nbsp; / &nbsp; ACRO</small>
+      <h2 id="tuningTitle">Rates and camera</h2>
+      <form id="rateForm">
+        <div class="spread">
+          <label for="rateType">Rates type</label>
+          <select id="rateType"></select>
+        </div>
+        <div id="rateTable"></div>
+        <div id="ratePreview">
+          <svg
+            id="curves"
+            role="img"
+            aria-label="Rotation rate against stick deflection"
+            viewBox="0 0 240 88"
+            preserveAspectRatio="none"
+          >
+            <path stroke="var(--border)" d="M0 1H239V87H0V1M0 44H240M60 1V87M120 1V87M180 1V87" />
+            <path stroke="var(--lime)" />
+            <path stroke="var(--cyan)" stroke-dasharray="6 4" />
+            <path stroke="#ff9c6a" stroke-dasharray="2 5" />
+          </svg>
+          <div id="maxRates"></div>
+        </div>
+        <div id="rateMessage" role="status"></div>
+        <p class="tuning-help">
+          Enter the values from your Betaflight rate profile. The graph shows the rotation rate from center stick to
+          full deflection. Rates from an imported diff all land here automatically.
+        </p>
+        <label for="tilt" class="spread">FPV camera tilt <output for="tilt" id="degrees">18°</output></label>
+        <input type="range" min="0" max="55" value="18" id="tilt" aria-label="FPV camera tilt" />
+        <label><input id="showTargets" type="checkbox" checked />Show stick targets in flight and replay</label>
+        <div class="actions">
+          <button type="button" id="defaults">Defaults</button>
+          <button class="primary" type="submit" id="applyRates">Apply</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <button class="close" aria-label="Close">×</button>
+      <small>ORBIT LAB &nbsp; / &nbsp; ACRO</small>
+      <h2 id="guideTitle"></h2>
+      <div class="guide-body">
+        <div>
+          <ol id="steps"></ol>
+          <p>
+            The Roll and Pitch sticks set the rotation rate. Center them and the quad keeps its attitude. On the
+            keyboard the throttle stays where it was when you release the keys.
+          </p>
+          <p>
+            The teal line is the reference path, the orange one is yours. On the sticks the dot is your input, the ring
+            the recommendation and the diamond the command after the coach's assist. In a demo the dot is the demo
+            pilot.
+          </p>
+          <p>
+            In “Per axis” pick the axes you fly yourself. At 100% assist the coach flies the others. At 50% your input
+            and the recommendation are mixed equally. At 0% you fly everything. Assist only changes before the next
+            flight.
+          </p>
+          <p>
+            An attempt lasts up to five minutes. A manual flight ends when the window loses focus. Connect the radio
+            before the start; its calibration is kept in the browser. Change the quad and Betaflight settings from the
+            menu (K).
+          </p>
+          <a href="source/index.html" target="_blank" rel="noopener">libfpv, Betaflight and source code ↗</a>
+        </div>
+        <dl>
+          <dt>M · 1–4</dt>
+          <dd>Menu · pick an exercise before the start</dd>
+          <dt>L</dt>
+          <dd>Simulation speed 1× or 0.5×</dd>
+          <dt>Space</dt>
+          <dd>Start at zero throttle / stop</dd>
+          <dt>W S</dt>
+          <dd>Throttle up / down</dd>
+          <dt>Q E</dt>
+          <dd>Yaw left / right</dd>
+          <dt>↑ · ↓</dt>
+          <dd>Pitch forward · back</dd>
+          <dt>← · →</dt>
+          <dd>Roll left · right</dd>
+          <dt>Shift</dt>
+          <dd>Small deflections and fine throttle</dd>
+          <dt>X · Z</dt>
+          <dd>Cut · throttle punch while held</dd>
+          <dt>[ ]</dt>
+          <dd>Camera tilt before take-off</dd>
+          <dt>J</dt>
+          <dd>Set up the radio</dd>
+          <dt>K</dt>
+          <dd>Quad and Betaflight</dd>
+          <dt>C · G</dt>
+          <dd>Camera · hints and path</dd>
+          <dt>T</dt>
+          <dd>Stick targets</dd>
+          <dt>U</dt>
+          <dd>Hide or show the interface</dd>
+          <dt>R · D</dt>
+          <dd>Reset · demo</dd>
+          <dt>P · B</dt>
+          <dd>Replay · jump to the key moment</dd>
+        </dl>
+      </div>
+    </dialog>
+    <dialog id="radio" aria-labelledby="radioTitle">
+      <button class="close" aria-label="Close">×</button>
+      <small>RADIO &nbsp; / &nbsp; MODE 2</small>
+      <h2 id="radioTitle">USB radio or keyboard</h2>
+      <ol class="tuning-help">
+        <li>Connect the radio by USB and pick USB Joystick (HID) on its screen.</li>
+        <li>Move a stick: the browser shows a radio only after it moves.</li>
+        <li>Calibrate once. The trainer remembers this radio and picks it up next time.</li>
+      </ol>
+      <select id="device" aria-label="Device"></select>
+      <div id="axes"></div>
+      <p id="prompt" role="status"></p>
+      <p id="warning" role="status"></p>
+      <div class="actions">
+        <button id="calibrate">Calibrate</button><button class="primary" id="use">Use this radio</button
+        ><button id="keyboard">Use keyboard</button>
+      </div>
+    </dialog>
+    <dialog id="quad" aria-labelledby="quadTitle">
+      <button class="close" aria-label="Close">×</button>
+      <small>LIBFPV &nbsp; / &nbsp; BETAFLIGHT</small>
+      <h2 id="quadTitle">Quad</h2>
+      <div id="quadCards" role="group" aria-label="Quad"></div>
+      <p id="quadNote" role="status"></p>
+      <h3>Betaflight <span id="bfState"></span></h3>
+      <p class="tuning-help">Tune this quad in Betaflight Configurator, as you would a real one.</p>
+      <div class="actions"><button class="primary" id="cfgConnect">Open Betaflight Configurator</button></div>
+      <p id="cfgStatus" role="status"></p>
+      <p id="cfgRoom" class="tuning-help" hidden>
+        <a id="cfgOpen" target="_blank" rel="noopener">Open the Configurator again</a><br />
+        Desktop Configurator port: <code id="cfgAddress"></code>
+      </p>
+      <details id="bfMore">
+        <summary>Paste diff all or CLI commands</summary>
+        <textarea
+          id="cliInput"
+          rows="4"
+          spellcheck="false"
+          autocomplete="off"
+          aria-label="diff all or CLI commands"
+          placeholder="# diff all&#10;set p_roll = 50"
+        ></textarea>
+        <div class="actions">
+          <button id="importDiff">Import diff all</button><button id="runCli">Run</button
+          ><button id="showDiff">Show diff all</button><button id="resetBf">Reset</button>
+        </div>
+      </details>
+      <pre id="cliOutput" role="status" tabindex="0"></pre>
+    </dialog>
+    <dialog id="summary" aria-labelledby="points">
+      <small id="result"></small>
+      <h2 id="points"></h2>
+      <div id="breakdown"></div>
+      <p id="advice"></p>
+      <div id="records"></div>
+      <p id="nextLevel"></p>
+      <div class="actions">
+        <button id="again" class="primary">Again</button><button id="menu">Menu</button
+        ><button id="replay">Replay <kbd>P</kbd></button
+        ><button id="focus"><span id="focusLabel">Jump to mistake</span><kbd>B</kbd></button
+        ><button id="export" title="Download attempt telemetry">CSV ↓</button>
+      </div>
+    </dialog>
+    <noscript>Orbit Lab needs JavaScript and WebAssembly.</noscript>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
