@@ -15,7 +15,9 @@
   --muted: #aec3ce;
   --mono: ui-monospace, Menlo, Consolas, monospace;
   --inset: clamp(12px, 1.5vw, 24px);
-  font: 15px/1.45 system-ui, sans-serif;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
   color: #f6fafb;
   background: var(--bg);
 }
@@ -171,7 +173,9 @@ input {
   justify-content: space-between;
 }
 .logo {
-  font: 900 italic 15px Arial, sans-serif;
+  font:
+    900 italic 15px Arial,
+    sans-serif;
   letter-spacing: -0.6px;
   gap: 6px;
 }
@@ -366,7 +370,8 @@ h1 {
   aspect-ratio: 1;
   border: 1px solid #d5f3ff88;
   border-radius: 12px;
-  background: linear-gradient(90deg, transparent 49.4%, #e0f6ff5e 49.4% 50.6%, transparent 50.6%),
+  background:
+    linear-gradient(90deg, transparent 49.4%, #e0f6ff5e 49.4% 50.6%, transparent 50.6%),
     linear-gradient(transparent 49.4%, #e0f6ff5e 49.4% 50.6%, transparent 50.6%), #09151d9c;
   box-shadow: 0 2px 7px #031a2626;
 }
@@ -379,12 +384,16 @@ h1 {
   background: var(--lime);
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 3px #14242e80, 0 0 12px #d4fc5588;
+  box-shadow:
+    0 0 0 3px #14242e80,
+    0 0 12px #d4fc5588;
 }
 .sticks small {
   display: block;
   color: white;
-  text-shadow: 0 1px 4px #071722, 0 0 2px #071722;
+  text-shadow:
+    0 1px 4px #071722,
+    0 0 2px #071722;
   letter-spacing: 0.65px;
   font-size: 10px;
   margin-top: 6px;

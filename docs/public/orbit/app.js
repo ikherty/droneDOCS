@@ -212,10 +212,10 @@ function review() {
   const detail = error
     ? (focus * DT).toFixed(2) + " s · " + error.title + (error.advice ? ". " + error.advice : "")
     : completed
-    ? auto
-      ? "Watch the entry in the replay or try it yourself."
-      : "Exercise complete."
-    : samples.at(-1)?.hint || lesson.steps[0];
+      ? auto
+        ? "Watch the entry in the replay or try it yourself."
+        : "Exercise complete."
+      : samples.at(-1)?.hint || lesson.steps[0];
   text("advice", notice && notice !== error?.title ? notice + (error ? " " + detail : "") : detail);
   setClean(false);
   $("summary").showModal();

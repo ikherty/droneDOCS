@@ -11,7 +11,6 @@ export const shared = defineConfig({
   ignoreDeadLinks: true,
   lastUpdated: true,
   cleanUrls: true,
-  metaChunk: true,
 
   transformPageData(pageData) {
     // 1. Meta Description
@@ -144,7 +143,11 @@ export const shared = defineConfig({
       },
     },
   },
-  vite: { plugins: [ViteImageOptimizer()] },
+  vite: {
+    plugins: [ViteImageOptimizer()],
+    // docker/compose.local.yaml sets this: file events from a bind mount do not always reach the container
+    server: { watch: { usePolling: process.env.DOCS_WATCH_POLLING === "true" } },
+  },
 });
 
 function excerpt(content: string) {

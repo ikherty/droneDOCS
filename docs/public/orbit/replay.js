@@ -151,7 +151,7 @@ export function telemetry(samples, dt, tilt, course = "orbit", profile = preset(
       fields.push(f.voltage, f.peak, s.roll, s.pull, s.turn, s.gates, s.stage, s.progress, course);
     }
     fields.push(
-      ...(mode === "demo" ? ["", "", "", ""] : s.pilot ?? input),
+      ...(mode === "demo" ? ["", "", "", ""] : (s.pilot ?? input)),
       ...(s.recommended ?? ["", "", "", ""]),
       ...(s.help ?? [0, 0, 0, 0]),
       mode,

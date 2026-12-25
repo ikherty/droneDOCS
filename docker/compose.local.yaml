@@ -1,15 +1,13 @@
-version: '3.8'
-
 services:
   drones-docs:
     build:
       context: ..
       dockerfile: docker/local.Dockerfile
     ports:
-      # Default vitepress port
+      # Default VitePress port
       - 5173:5173
     volumes:
       - ../docs/:/code/droneDOCS/docs/
     environment:
-      # This env value is needed for corrent HMR working
-      - CHOKIDAR_USEPOLLING=true
+      # File events from a bind mount do not always reach the container, so the dev server polls for changes
+      - DOCS_WATCH_POLLING=true

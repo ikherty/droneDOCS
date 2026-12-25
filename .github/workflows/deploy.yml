@@ -5,21 +5,32 @@ on:
     branches:
       - master
 
+concurrency:
+  group: deploy
+  # Let a running deploy finish; a newer push waits and then deploys its own build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
+          # Full history: page authors and "last updated" come from git log
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      # Version comes from packageManager in package.json
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
-          cache: yarn
-      - run: yarn install --frozen-lockfile
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: yarn build
+        run: pnpm build
 
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v4

@@ -1,6 +1,6 @@
-import { defineConfig, type DefaultTheme } from "vitepress";
+import { defineAdditionalConfig, type DefaultTheme } from "vitepress";
 
-export const ru = defineConfig({
+export const ru = defineAdditionalConfig({
   lang: "ru-RU",
   description: "Справочник по FPV хобби",
   title: "Справочник по FPV хобби",
@@ -28,9 +28,7 @@ export const ru = defineConfig({
       pattern: "https://github.com/ikherty/droneDocs/edit/master/docs/:path",
       text: "Редактировать эту страницу на GitHub",
     },
-    sidebar: {
-      ru: { items: sidebar() },
-    },
+    sidebar: sidebar(),
   },
 });
 
@@ -88,47 +86,3 @@ function sidebar(): DefaultTheme.SidebarItem[] {
     },
   ];
 }
-
-export const search: DefaultTheme.AlgoliaSearchOptions["locales"] = {
-  ru: {
-    placeholder: "Поиск в документации",
-    translations: {
-      button: {
-        buttonText: "Поиск",
-        buttonAriaLabel: "Поиск",
-      },
-      modal: {
-        searchBox: {
-          resetButtonTitle: "Сбросить поиск",
-          resetButtonAriaLabel: "Сбросить поиск",
-          cancelButtonText: "Отменить поиск",
-          cancelButtonAriaLabel: "Отменить поиск",
-        },
-        startScreen: {
-          recentSearchesTitle: "История поиска",
-          noRecentSearchesText: "Нет истории поиска",
-          saveRecentSearchButtonTitle: "Сохранить в истории поиска",
-          removeRecentSearchButtonTitle: "Удалить из истории поиска",
-          favoriteSearchesTitle: "Избранное",
-          removeFavoriteSearchButtonTitle: "Удалить из избранного",
-        },
-        errorScreen: {
-          titleText: "Невозможно получить результаты",
-          helpText: "Вам может потребоваться проверить подключение к Интернету",
-        },
-        footer: {
-          selectText: "выбрать",
-          navigateText: "перейти",
-          closeText: "закрыть",
-          searchByText: "поставщик поиска",
-        },
-        noResultsScreen: {
-          noResultsText: "Нет результатов для",
-          suggestedQueryText: "Вы можете попытаться узнать",
-          reportMissingResultsText: "Считаете, что поиск даёт ложные результаты？",
-          reportMissingResultsLinkText: "Нажмите на кнопку «Обратная связь»",
-        },
-      },
-    },
-  },
-};
