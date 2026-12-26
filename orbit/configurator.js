@@ -10,7 +10,8 @@ import { zero } from "./physics.js";
 // `wrangler dev`. The published page always uses its own relay: whoever runs
 // the relay sees and can change the Betaflight settings that pass through it.
 const local = typeof location !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-export const relayUrl = (local && new URLSearchParams(location.search).get("relay")) || "wss://relay.volovod.dev";
+export const relayUrl =
+  (local && new URLSearchParams(location.search).get("relay")) || "wss://orbit-relay.orbitlabbfsitl.workers.dev";
 
 // The web Configurator opens a ?connect= link by itself.
 export const configuratorLink = (address) => "https://app.betaflight.com/?connect=" + encodeURIComponent(address);
