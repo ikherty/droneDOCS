@@ -4,8 +4,8 @@
   "name": "orbit-relay",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  "routes": [{ "pattern": "relay.volovod.dev", "custom_domain": true }],
-  "workers_dev": false,
+
+  "workers_dev": true,
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   // Workers Logs: requests (403 origin, 429 rate limit) and rooms closed early.
