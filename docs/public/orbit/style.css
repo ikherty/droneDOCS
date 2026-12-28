@@ -886,6 +886,17 @@ progress {
   background: linear-gradient(130deg, #d4fc5524, #d4fc550b);
   box-shadow: inset 0 0 0 0.5px var(--lime);
 }
+#lessonCards button[data-course="free"] {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 14px;
+}
+#lessonCards button[data-course="free"] svg {
+  width: 68px;
+  height: clamp(28px, 4.2vh, 42px);
+}
 #lessonCards svg {
   width: 100%;
   height: clamp(40px, 7vh, 72px);
@@ -925,6 +936,7 @@ progress {
   background: #2c414b;
 }
 #manualNote,
+#freeNote,
 #training,
 .device-list span:nth-child(3),
 #rateMessage,
@@ -934,6 +946,7 @@ progress {
   font: 400 13px/1.45 system-ui;
 }
 #manualNote,
+#freeNote,
 #training {
   margin-top: 11px;
 }
@@ -1465,6 +1478,13 @@ progress {
   }
   #lessonCards strong {
     font-weight: 600;
+  }
+  #lessonCards button[data-course="free"] {
+    padding: 6px 12px;
+  }
+  #lessonCards button[data-course="free"] svg {
+    width: 56px;
+    height: 28px;
   }
   #lessonCards kbd {
     display: none;

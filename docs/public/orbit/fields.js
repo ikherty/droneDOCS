@@ -10,7 +10,7 @@ export const gateBars = [
 ];
 
 const beacon = new CylinderGeometry(0.28, 0.28, 4, 32).translate(0, 2, -5);
-export const fields = { orbit: [beacon], roll: [], split: [], powerloop: gateBars };
+export const fields = { orbit: [beacon], roll: [], split: [], powerloop: gateBars, free: gateBars };
 
 // libfpv copies these surfaces on load. The flat floor is always present.
 export function loadField(wasm, id) {

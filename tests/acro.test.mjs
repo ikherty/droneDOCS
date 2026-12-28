@@ -9,9 +9,9 @@ import { axes } from "../docs/public/orbit/trainer.js";
 import { gate } from "../docs/public/orbit/fields.js";
 import { record, findCorrection, telemetry } from "../docs/public/orbit/replay.js";
 
-test("all four courses keep bank when roll is released in manual Acro", async () => {
+test("all courses keep bank when roll is released in manual Acro", async () => {
   const sim = await createPhysics();
-  for (const id of ["orbit", "roll", "split", "powerloop"]) {
+  for (const id of ["orbit", "roll", "split", "powerloop", "free"]) {
     let f = sim.reset(id);
     let bank;
     for (let i = 0; i < 185; i++) {
@@ -267,4 +267,41 @@ test("replay prefers a sustained correction to ordinary step instructions", () =
   const normal = frames(150, false, "Hold heading");
   assert.equal(findCorrection(normal, DT), -1);
   assert.equal(findCorrection([...normal, ...frames(3, true, "Jerk"), ...frames(38, true, "Throttle +")], DT), 153);
+});
+
+test("free flight loads the gate collider, records no coaching mistakes, and exports valid CSV", async () => {
+  const sim = await createPhysics();
+  let f = sim.reset("free");
+  const freeCoach = {
+    hint: "",
+    score: 0,
+    progress: 0,
+    time: 0,
+    stage: 0,
+    roll: 0,
+    pull: 0,
+    gates: 0,
+    target: 0,
+    turn: 0,
+    warning: false,
+    failed: "",
+    completed: false,
+  };
+  const samples = [];
+  for (let i = 0; i < 450; i++) {
+    const controls = demo("powerloop", f, i * DT);
+    if (i > 200) controls[2] += 0.154;
+    f = sim.step(controls, true);
+    freeCoach.time = (i + 1) * DT;
+    samples.push(record(f, controls, freeCoach, controls, null, [0, 0, 0, 0]));
+    if (f.impacts > 0) break;
+  }
+  assert.ok(f.impacts > 0, "free flight field should keep the gate collider");
+  assert.equal(findCorrection(samples, DT), -1);
+  const [header, line] = telemetry(samples, DT, 18, "free", undefined, "free").trim().split("\r\n");
+  const cols = header.split(",");
+  const row = line.split(",");
+  assert.equal(row.length, cols.length);
+  assert.equal(row[cols.indexOf("trick")], "free");
+  assert.equal(row[cols.indexOf("mode")], "free");
 });

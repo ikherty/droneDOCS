@@ -25,7 +25,7 @@
         </div>
         <div class="setup">
           <section aria-labelledby="lessonsTitle">
-            <h2 id="lessonsTitle">Exercise</h2>
+            <h2 id="lessonsTitle">Mode</h2>
             <div id="lessonCards">
               <button data-course="orbit">
                 <svg viewBox="0 0 160 76" aria-hidden="true">
@@ -58,39 +58,49 @@
                   <path class="arrow" d="m88 4-9 6 9 6m39 33 10 7-10 7" />
                 </svg>
               </button>
+              <button data-course="free">
+                <svg viewBox="0 0 160 76" aria-hidden="true">
+                  <path class="gate" d="M66 70V34h28v36" />
+                  <path stroke-dasharray="5 4" d="M16 54c22-30 50-30 64-12s42 18 64-14" />
+                  <path class="arrow" d="m136 27 9-1-1 10" />
+                </svg>
+              </button>
             </div>
           </section>
           <section>
             <h2>Training</h2>
-            <div class="switch" role="group" aria-label="Training mode">
-              <button id="practice" aria-pressed="true">Per axis</button>
-              <button id="solo" aria-pressed="false">Solo</button>
-            </div>
-            <div id="manualNote" hidden>
-              You fly all four axes. The coach shows the stick moves and scores the flight.
-            </div>
-            <div id="training">
-              <div id="axesTitle">Axes you fly yourself</div>
-              <div id="ownAxes" role="group" aria-labelledby="axesTitle">
-                <label><input type="checkbox" value="2" checked />Throttle</label>
-                <label><input type="checkbox" value="0" />Roll</label>
-                <label><input type="checkbox" value="1" />Pitch</label>
-                <label><input type="checkbox" value="3" />Yaw</label>
+            <div id="freeNote" hidden>Full manual Acro control on all four axes. No coach, scoring, or assist.</div>
+            <div id="trainingControls">
+              <div class="switch" role="group" aria-label="Training mode">
+                <button id="practice" aria-pressed="true">Per axis</button>
+                <button id="solo" aria-pressed="false">Solo</button>
               </div>
-              <label for="strength" class="spread"
-                >Assist on the other axes <output id="amount" for="strength">100%</output></label
-              >
-              <input
-                id="strength"
-                type="range"
-                min="0"
-                max="100"
-                step="5"
-                value="100"
-                aria-label="Assist on the other axes"
-              />
-              <label><input id="fade" type="checkbox" /> Lower assist by 25 points after a score of 80+</label>
-              <div id="autoGas" hidden>The coach adds throttle after the start.</div>
+              <div id="manualNote" hidden>
+                You fly all four axes. The coach shows the stick moves and scores the flight.
+              </div>
+              <div id="training">
+                <div id="axesTitle">Axes you fly yourself</div>
+                <div id="ownAxes" role="group" aria-labelledby="axesTitle">
+                  <label><input type="checkbox" value="2" checked />Throttle</label>
+                  <label><input type="checkbox" value="0" />Roll</label>
+                  <label><input type="checkbox" value="1" />Pitch</label>
+                  <label><input type="checkbox" value="3" />Yaw</label>
+                </div>
+                <label for="strength" class="spread"
+                  >Assist on the other axes <output id="amount" for="strength">100%</output></label
+                >
+                <input
+                  id="strength"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value="100"
+                  aria-label="Assist on the other axes"
+                />
+                <label><input id="fade" type="checkbox" /> Lower assist by 25 points after a score of 80+</label>
+                <div id="autoGas" hidden>The coach adds throttle after the start.</div>
+              </div>
             </div>
           </section>
           <section class="device-list" aria-label="Pre-flight settings">
@@ -356,8 +366,8 @@
           <a href="source/index.html" target="_blank" rel="noopener">libfpv, Betaflight and source code ↗</a>
         </div>
         <dl>
-          <dt>M · 1–4</dt>
-          <dd>Menu · pick an exercise before the start</dd>
+          <dt>M · 1–5</dt>
+          <dd>Menu · pick an exercise or free flight before the start</dd>
           <dt>L</dt>
           <dd>Simulation speed 1× or 0.5×</dd>
           <dt>Space</dt>
