@@ -15,29 +15,30 @@ const $ = (id) => document.getElementById(id);
 const text = (id, msg) => {
   if ($(id).textContent !== msg) $(id).textContent = msg;
 };
+let hangar;
 const keys = new Set(),
   pad = radio(),
   settings = setup(() => hangar?.labels()),
-  hangar = garage({
-    idle: () => phase === "idle" && !!physics,
-    flying: () => phase === "flight",
-    get physics() {
-      return physics;
-    },
-    set physics(next) {
-      physics = next;
-      reset();
-    },
-    get tilt() {
-      return settings.tilt;
-    },
-    rates(profile) {
-      activeRates = profile ?? preset();
-    },
-  }),
   targets = document.querySelectorAll(".sticks .target"),
   applied = document.querySelectorAll(".sticks .applied"),
   sticks = document.querySelectorAll(".sticks i");
+hangar = garage({
+  idle: () => phase === "idle" && !!physics,
+  flying: () => phase === "flight",
+  get physics() {
+    return physics;
+  },
+  set physics(next) {
+    physics = next;
+    reset();
+  },
+  get tilt() {
+    return settings.tilt;
+  },
+  rates(profile) {
+    activeRates = profile ?? preset();
+  },
+});
 let physics,
   activeRates = preset(),
   draw,
@@ -72,7 +73,7 @@ const freeFlight = {
   steps: [
     "Take off with throttle and fly freely in Acro mode.",
     "No coach hints, scoring, or auto-assist are active in free flight.",
-    "Press Space to stop and review or replay the flight, or R to reset to the pad.",
+    "Press R to reset the drone, M for the menu, or Space to stop and review or replay the flight.",
   ],
 };
 const modes = { ...lessons, free: freeFlight };
@@ -182,7 +183,7 @@ function reset() {
   $("sim").dataset.phase = phase;
   controls = zero;
 }
-function start(isDemo) {
+function start(isDemo, allowHighThrottle = false) {
   if (!physics || modal() || (isDemo && isFree())) return;
   if (phase !== "idle") {
     finish();
@@ -195,7 +196,7 @@ function start(isDemo) {
     notice = "Radio disconnected. Connect it again.";
     return;
   }
-  if (!isDemo && input && input[2] > 0.03) {
+  if (!isDemo && !allowHighThrottle && input && input[2] > 0.03) {
     setClean(false);
     notice = "Lower the throttle";
     return;
@@ -225,6 +226,19 @@ function start(isDemo) {
   fpv = !auto;
   last = performance.now();
   if (ctx) ctx.resume();
+}
+function restart() {
+  const keepDemo = auto;
+  const keepView = phase === "flight" ? fpv : !keepDemo;
+  $("summary").close();
+  phase = "idle";
+  start(keepDemo, true);
+  if (phase === "flight") fpv = keepView;
+  else {
+    const warning = notice;
+    reset();
+    notice = warning;
+  }
 }
 function review() {
   const firstReview = phase === "flight";
@@ -352,6 +366,12 @@ function flyTick() {
     ];
   }
   const pilot = controls;
+  if (!armed && !auto && pilot[2] > 0.03) {
+    time = 0;
+    notice = "Lower the throttle";
+    return;
+  }
+  if (notice === "Lower the throttle") notice = "";
   // Wait for the flight controller to arm. In manual mode every raw channel
   // passes through unchanged, even if the recommendations are visible.
   const recommendation = instructor ? instructor.suggest(f, coach, pilot, DT) : null;
@@ -494,10 +514,13 @@ function render() {
     text("preflight", warning);
   } else {
     const near = replaying && mistake && cursor - 1 >= focus && cursor - 1 <= Math.max(mistake.peak, focus + 0.65 / DT);
-    $("hint").classList.toggle("correction", !!near);
+    const waitingThrottle = phase === "flight" && !armed && notice === "Lower the throttle";
+    $("hint").classList.toggle("correction", !!near || waitingThrottle);
     text(
       "hint",
-      guides
+      waitingThrottle
+        ? notice
+        : guides
         ? near
           ? mistake.title
           : sample
@@ -592,7 +615,8 @@ function bind() {
   $("guides").onclick = () => {
     guides = !guides;
   };
-  $("menu").onclick = $("reset").onclick = reset;
+  $("menu").onclick = reset;
+  $("reset").onclick = restart;
   $("again").onclick = () => {
     $("summary").close();
     phase = "idle";
@@ -664,7 +688,6 @@ function bind() {
     KeyC: "view",
     KeyU: "hud",
     KeyR: "reset",
-    KeyM: "reset",
     KeyT: "markers",
   };
   window.addEventListener("keydown", (event) => {
@@ -673,7 +696,8 @@ function bind() {
     if ($("summary").open && !event.repeat) {
       if (code === "KeyP") $("replay").click();
       if (code === "KeyB" && focus >= 0) $("focus").click();
-      if (code === "KeyR" || code === "KeyM") reset();
+      if (code === "KeyR") restart();
+      if (code === "KeyM") reset();
       return;
     }
     if (modal()) return;
@@ -687,6 +711,10 @@ function bind() {
       if (event.target.matches('input[type="checkbox"]') && code === "Space") return;
     }
     if (code === "Escape") setClean(false);
+    if (phase !== "idle" && code === "KeyM" && !event.repeat) {
+      reset();
+      return;
+    }
     if (phase === "replay" && code === "KeyB" && focus >= 0 && !event.repeat) {
       $("focus").click();
       return;
