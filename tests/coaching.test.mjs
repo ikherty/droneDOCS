@@ -110,10 +110,11 @@ test("setting rates changes the actual Betaflight roll rate and restores default
   const a = await turn(preset(), 0),
     b = await turn(fast, 0),
     c = await turn(fast, 1),
+    kept = await turn(null, 0),
     d = await turn(preset(), 0);
   assert.ok(b.angle > a.angle * 1.3);
   assert.ok(Math.abs(b.height - a.height) < 0.05);
-  assert.ok(Math.abs(c.angle - a.angle) < 3 && Math.abs(d.angle - a.angle) < 1);
+  assert.ok(Math.abs(c.angle - a.angle) < 3 && Math.abs(kept.angle - b.angle) < 1 && Math.abs(d.angle - a.angle) < 1);
   assert.throws(() => sim.reset("roll", { type: 99 }), /rate values/);
 });
 

@@ -41,7 +41,7 @@ const empty = "Paste the output of diff all or CLI commands.",
   demoWarning = "The demos are tuned on the 5″ Freestyle and may miss a trick on this quad.";
 const bfKey = (config) => "betaflight:" + config.file;
 
-// `host`: { idle(), flying(), physics (get/set), rates(profile) } from app.js.
+// `host`: { idle(), flying(), physics (get/set), rates(profile), tilt } from app.js.
 // Setting physics resets the trainer, so it waits until no flight or review runs.
 export function garage(host) {
   // Saved as { file }. A quad that left the lineup falls back to the default.
@@ -71,7 +71,7 @@ export function garage(host) {
   }
   function labels() {
     const own = !!read(bfKey(config));
-    $("quadLabel").textContent = name() + (own ? " · BF" : "");
+    $("quadLabel").textContent = name() + (own ? " · BF" : "") + " · " + host.tilt + "°";
     $("briefQuad").textContent = name();
     $("bfState").textContent = "· " + (own ? "Your settings" : "Preset settings");
   }
@@ -99,10 +99,9 @@ export function garage(host) {
     const snapshot = physics.cli("diff all");
     if (snapshot) store(bfKey(config), snapshot);
     const rates = physics.rates();
-    if (rates) {
-      host.rates(rates);
-      lines.push("Rates moved to “Rates and camera”: " + $("profileLabel").textContent + ".");
-    } else lines.push("The trainer does not support the rates in this diff and kept the previous ones.");
+    host.rates(rates);
+    if (!rates)
+      lines.push("The trainer could not read this rate profile for coaching hints; Betaflight's own rates are kept.");
     measure(physics, config, snapshot);
     lines.push(
       "Mode switches replaced with the trainer's: ARM on AUX1, Air Mode on AUX5. The trainer always flies Acro.",
@@ -154,6 +153,7 @@ export function garage(host) {
       config = next;
       store("quad", next.file === defaultQuad ? null : next);
       measure(physics, next, betaflight);
+      host.rates(physics.rates());
       host.physics = physics;
       labels();
       note(message ?? hoverNote());
@@ -254,10 +254,12 @@ export function garage(host) {
       catalog = result.physics.catalog();
       if (!catalog.quads.some((q) => q.file === config.file)) config = { file: defaultQuad };
       measure(result.physics, config, result.betaflight);
+      host.rates(result.physics.rates());
       labels();
       bind();
       return result.physics;
     },
+    labels,
     get gas() {
       return gas;
     },

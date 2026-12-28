@@ -939,7 +939,6 @@ progress {
 #freeNote,
 #training,
 .device-list span:nth-child(3),
-#rateMessage,
 #records,
 #nextLevel {
   color: var(--muted);
@@ -951,7 +950,7 @@ progress {
   margin-top: 11px;
 }
 #training label,
-#tuning label {
+#quad label {
   font: 500 13px/1.4 system-ui;
   color: #e4edf0;
 }
@@ -979,7 +978,7 @@ progress {
   opacity: 0.6;
 }
 #training input,
-#tuning input {
+#quad input {
   margin: 0;
 }
 #amount,
@@ -988,13 +987,12 @@ progress {
   font: 600 14px var(--mono);
 }
 #training #strength,
-#tuning #tilt {
+#quad #tilt {
   width: 100%;
   margin: 7px 0 8px;
 }
 #autoGas,
-#preflight,
-#rateMessage {
+#preflight {
   color: #ffb890;
 }
 #autoGas {
@@ -1077,64 +1075,10 @@ progress {
 #help:hover {
   background: #29404c;
 }
-#rateTable {
-  display: grid;
-  grid-template-columns: auto repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: 8px;
-  margin-top: 15px;
-  font-size: 13px;
-}
-#rateTable span {
-  font: 500 12px system-ui;
-  color: var(--muted);
-}
-#rateTable input {
-  min-width: 0;
-  width: 100%;
-  font: 500 14px var(--mono);
-  background: #0e1920;
-  color: white;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  height: 38px;
-  padding: 0 8px;
-}
-#rateTable input:invalid {
-  border-color: #ff935a;
-}
-#rateType {
-  width: auto;
-}
-#rateForm .actions {
-  margin-top: 20px;
-  justify-content: space-between;
-}
-#ratePreview {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-block: 16px;
-}
-#curves {
-  width: 58%;
-  height: 88px;
-  stroke-width: 2;
-}
-#maxRates {
-  font: 500 12px/1.85 var(--mono);
-}
-#maxRates div:first-child {
-  color: var(--lime);
-}
-#maxRates div:nth-child(2) {
-  color: var(--cyan);
-}
-#maxRates div:last-child {
-  color: #ff9c6a;
-}
-#rateMessage:not(:empty) {
-  margin: 12px 0;
+#quad .camera-tilt {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 #summary {
   width: min(650px, 94%);
@@ -1523,22 +1467,6 @@ progress {
   #lessonCards button {
     font-size: 11px;
   }
-  #rateTable {
-    gap: 5px;
-  }
-  #rateTable input {
-    padding: 0 4px;
-  }
-  #rateTable span {
-    font-size: 10px;
-  }
-  #ratePreview {
-    gap: 9px;
-  }
-  #curves {
-    width: 48%;
-  }
-  #rateForm .actions button,
   .start-row button,
   .device-list button {
     font-size: 13px;

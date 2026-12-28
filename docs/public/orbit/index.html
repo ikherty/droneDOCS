@@ -124,15 +124,6 @@
               <span>Quad</span><span id="quadLabel">Freestyler 5″</span
               ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
             </button>
-            <button id="settings" aria-haspopup="dialog" title="Betaflight rates, camera tilt and hints">
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M4 7h3m5 0h8M4 17h9m5 0h2" />
-                <circle cx="9.5" cy="7" r="2.5" />
-                <circle cx="15.5" cy="17" r="2.5" />
-              </svg>
-              <span>Rates and camera</span><span id="profileLabel">Actual · 18°</span
-              ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
-            </button>
           </section>
         </div>
         <div class="launch-foot">
@@ -298,45 +289,6 @@
         </button>
       </div>
     </main>
-    <dialog id="tuning" aria-labelledby="tuningTitle">
-      <button class="close" aria-label="Close without saving">×</button>
-      <small>BETAFLIGHT &nbsp; / &nbsp; ACRO</small>
-      <h2 id="tuningTitle">Rates and camera</h2>
-      <form id="rateForm">
-        <div class="spread">
-          <label for="rateType">Rates type</label>
-          <select id="rateType"></select>
-        </div>
-        <div id="rateTable"></div>
-        <div id="ratePreview">
-          <svg
-            id="curves"
-            role="img"
-            aria-label="Rotation rate against stick deflection"
-            viewBox="0 0 240 88"
-            preserveAspectRatio="none"
-          >
-            <path stroke="var(--border)" d="M0 1H239V87H0V1M0 44H240M60 1V87M120 1V87M180 1V87" />
-            <path stroke="var(--lime)" />
-            <path stroke="var(--cyan)" stroke-dasharray="6 4" />
-            <path stroke="#ff9c6a" stroke-dasharray="2 5" />
-          </svg>
-          <div id="maxRates"></div>
-        </div>
-        <div id="rateMessage" role="status"></div>
-        <p class="tuning-help">
-          Enter the values from your Betaflight rate profile. The graph shows the rotation rate from center stick to
-          full deflection. Rates from an imported diff all land here automatically.
-        </p>
-        <label for="tilt" class="spread">FPV camera tilt <output for="tilt" id="degrees">18°</output></label>
-        <input type="range" min="0" max="55" value="18" id="tilt" aria-label="FPV camera tilt" />
-        <label><input id="showTargets" type="checkbox" checked />Show stick targets in flight and replay</label>
-        <div class="actions">
-          <button type="button" id="defaults">Defaults</button>
-          <button class="primary" type="submit" id="applyRates">Apply</button>
-        </div>
-      </form>
-    </dialog>
     <dialog id="guide" aria-labelledby="guideTitle">
       <button class="close" aria-label="Close">×</button>
       <small>ORBIT LAB &nbsp; / &nbsp; ACRO</small>
@@ -430,6 +382,10 @@
       <h2 id="quadTitle">Quad</h2>
       <div id="quadCards" role="group" aria-label="Quad"></div>
       <p id="quadNote" role="status"></p>
+      <div class="camera-tilt">
+        <label for="tilt" class="spread">FPV camera tilt <output for="tilt" id="degrees">18°</output></label>
+        <input type="range" min="0" max="55" value="18" id="tilt" aria-label="FPV camera tilt" />
+      </div>
       <h3>Betaflight <span id="bfState"></span></h3>
       <p class="tuning-help">Tune this quad in Betaflight Configurator, as you would a real one.</p>
       <div class="actions"><button class="primary" id="cfgConnect">Open Betaflight Configurator</button></div>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { DT, zero } from "./physics.js";
+import { preset } from "./rates.js";
 import { createScene } from "./scene.js";
 import { metrics, Coach, clamp } from "./trainer.js";
 import { AcroCoach } from "./acro-coach.js";
@@ -16,7 +17,7 @@ const text = (id, msg) => {
 };
 const keys = new Set(),
   pad = radio(),
-  settings = setup(),
+  settings = setup(() => hangar?.labels()),
   hangar = garage({
     idle: () => phase === "idle" && !!physics,
     flying: () => phase === "flight",
@@ -27,14 +28,18 @@ const keys = new Set(),
       physics = next;
       reset();
     },
+    get tilt() {
+      return settings.tilt;
+    },
     rates(profile) {
-      settings.rates = profile;
+      activeRates = profile ?? preset();
     },
   }),
   targets = document.querySelectorAll(".sticks .target"),
   applied = document.querySelectorAll(".sticks .applied"),
   sticks = document.querySelectorAll(".sticks i");
 let physics,
+  activeRates = preset(),
   draw,
   f,
   controls = zero,
@@ -141,7 +146,7 @@ function reset() {
   keys.clear();
   armed = false;
   debt = 0;
-  f = physics.reset(course, settings.rates);
+  f = physics.reset(course, null);
   session = null;
   instructor = null;
   mistake = null;
@@ -203,12 +208,12 @@ function start(isDemo) {
         auto: false,
         help: [0, 0, 0, 0],
         strength: 0,
-        rates: settings.rates,
+        rates: activeRates,
         tilt: settings.tilt,
         fade: false,
         mode: "free",
       }
-    : settings.session(auto);
+    : { ...settings.session(auto), rates: activeRates };
   instructor = free ? null : new FlightGuide(course, session.rates, session.help, hangar.gas);
   for (const name of document.querySelectorAll("[data-axis]"))
     name.classList.toggle("helped", !auto && session.help[+name.dataset.axis] > 0);
@@ -556,7 +561,9 @@ function dismissable(dialog) {
       e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
     );
   };
-  const edited = () => (dialog.dataset.edited = "");
+  const edited = (e) => {
+    if (e.target.id !== "tilt") dialog.dataset.edited = "";
+  };
   dialog.addEventListener("input", edited);
   dialog.addEventListener("change", edited);
   dialog.addEventListener("submit", () => delete dialog.dataset.edited);
