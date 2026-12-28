@@ -4,7 +4,7 @@ import { gate, gateBars } from "./fields.js";
 import { lessons } from "./lessons.js";
 
 // Overview centre height, position down the runway and camera range, in metres.
-const views = { roll: [2.55, 5, 11.8], split: [4.6, 4, 16], powerloop: [3.8, 7.3, 17.4] };
+const views = { roll: [2.55, 5, 11.8], split: [4.6, 4, 16], powerloop: [3.8, 7.3, 17.4], free: [3.8, 7.3, 17.4] };
 const tau = 2 * Math.PI;
 const v = (x, y, z) => new T.Vector3(x, y, z);
 const lime = 0xd6ff51,
@@ -389,7 +389,7 @@ export function createScene(canvas) {
       oldCourse = course;
       previous = null;
       beacon.visible = course === "orbit";
-      arch.visible = course === "powerloop";
+      arch.visible = course === "powerloop" || course === "free";
       pad.material.map = beacon.visible ? orbitPad : runway;
       for (const path of Object.values(paths)) path.visible = false;
     }
@@ -404,9 +404,11 @@ export function createScene(canvas) {
     follow.position.set(f[0], 0.011, f[2]);
     follow.visible = !fpv;
     const active = paths[course];
-    active.visible = show;
-    for (const marker of active.children)
-      marker.visible = marker.isLine || !fpv || marker.position.distanceTo(drone.position) > 1.4;
+    if (active) {
+      active.visible = show;
+      for (const marker of active.children)
+        marker.visible = marker.isLine || !fpv || marker.position.distanceTo(drone.position) > 1.4;
+    }
     tail.visible = !fpv && show;
     if (tail.visible) {
       const n = Math.min(500, cursor);

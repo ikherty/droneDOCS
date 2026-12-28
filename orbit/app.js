@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { DT, zero } from "./physics.js";
+import { preset } from "./rates.js";
 import { createScene } from "./scene.js";
 import { metrics, Coach, clamp } from "./trainer.js";
 import { AcroCoach } from "./acro-coach.js";
@@ -14,27 +15,32 @@ const $ = (id) => document.getElementById(id);
 const text = (id, msg) => {
   if ($(id).textContent !== msg) $(id).textContent = msg;
 };
+let hangar;
 const keys = new Set(),
   pad = radio(),
-  settings = setup(),
-  hangar = garage({
-    idle: () => phase === "idle" && !!physics,
-    flying: () => phase === "flight",
-    get physics() {
-      return physics;
-    },
-    set physics(next) {
-      physics = next;
-      reset();
-    },
-    rates(profile) {
-      settings.rates = profile;
-    },
-  }),
+  settings = setup(() => hangar?.labels()),
   targets = document.querySelectorAll(".sticks .target"),
   applied = document.querySelectorAll(".sticks .applied"),
   sticks = document.querySelectorAll(".sticks i");
+hangar = garage({
+  idle: () => phase === "idle" && !!physics,
+  flying: () => phase === "flight",
+  get physics() {
+    return physics;
+  },
+  set physics(next) {
+    physics = next;
+    reset();
+  },
+  get tilt() {
+    return settings.tilt;
+  },
+  rates(profile) {
+    activeRates = profile ?? preset();
+  },
+});
 let physics,
+  activeRates = preset(),
   draw,
   f,
   controls = zero,
@@ -59,16 +65,30 @@ let auto = false,
   audioTime = 0,
   paused = false;
 const modal = () => document.querySelector("dialog[open]");
-const ids = Object.keys(lessons);
+const freeFlight = {
+  name: "Free flight",
+  goal: "Fly freely in Acro with no coach or scoring",
+  entry: 0,
+  scores: [],
+  steps: [
+    "Take off with throttle and fly freely in Acro mode.",
+    "No coach hints, scoring, or auto-assist are active in free flight.",
+    "Press R to reset the drone, M for the menu, or Space to stop and review or replay the flight.",
+  ],
+};
+const modes = { ...lessons, free: freeFlight };
+const ids = Object.keys(modes);
 const requestedCourse = () => {
   const name = location.hash.slice(1);
   return ids.includes(name) ? name : "orbit";
 };
 let course = requestedCourse();
 const isOrbit = () => course === "orbit";
+const isFree = () => course === "free";
 
 function showLesson() {
-  const lesson = lessons[course];
+  const lesson = modes[course];
+  const free = isFree();
   const loop = course === "powerloop";
   text("title", lesson.name);
   text("mission", lesson.name);
@@ -81,11 +101,16 @@ function showLesson() {
       return li;
     }),
   );
+  $("trainingControls").hidden = free;
+  $("freeNote").hidden = !free;
+  $("demo").hidden = free;
   $("lapGoal").hidden = !isOrbit();
-  text("turnLabel", isOrbit() ? "Radius" : loop ? "Loop" : "Bank");
-  text("turnGoal", isOrbit() ? " / 5 m" : course === "split" ? " / 180°" : " / 360°");
+  document.querySelector(".track").hidden = free;
+  document.querySelector(".points").hidden = free;
+  text("turnLabel", isOrbit() ? "Radius" : free ? "Distance" : loop ? "Loop" : "Bank");
+  text("turnGoal", isOrbit() ? " / 5 m" : free ? " m" : course === "split" ? " / 180°" : " / 360°");
   text("speedGoal", isOrbit() ? " / 4 m/s" : " m/s");
-  text("aimLabel", { orbit: "Aim", roll: "Heading", split: "Turn", powerloop: "Passes" }[course]);
+  text("aimLabel", { orbit: "Aim", roll: "Heading", split: "Turn", powerloop: "Passes", free: "Climb" }[course]);
   for (const card of document.querySelectorAll("[data-course]")) {
     card.setAttribute("aria-pressed", String(card.dataset.course === course));
   }
@@ -105,7 +130,7 @@ function bindLessons() {
     const shortcut = document.createElement("kbd");
     shortcut.textContent = ids.indexOf(id) + 1;
     const name = document.createElement("strong");
-    name.textContent = lessons[id].name;
+    name.textContent = modes[id].name;
     card.append(shortcut, name);
     card.disabled = false;
     card.onclick = () => choose(id);
@@ -122,12 +147,31 @@ function reset() {
   keys.clear();
   armed = false;
   debt = 0;
-  f = physics.reset(course, settings.rates);
+  f = physics.reset(course, null);
   session = null;
+  instructor = null;
   mistake = null;
   focus = -1;
   setClean(false);
-  coach = isOrbit() ? new Coach() : new AcroCoach(course, hangar.gas);
+  coach = isOrbit()
+    ? new Coach()
+    : isFree()
+    ? {
+        hint: "",
+        score: 0,
+        progress: 0,
+        time: 0,
+        stage: 0,
+        roll: 0,
+        pull: 0,
+        gates: 0,
+        target: 0,
+        turn: 0,
+        warning: false,
+        failed: "",
+        completed: false,
+      }
+    : new AcroCoach(course, hangar.gas);
   showLesson();
   samples = [];
   cursor = 0;
@@ -139,8 +183,8 @@ function reset() {
   $("sim").dataset.phase = phase;
   controls = zero;
 }
-function start(isDemo) {
-  if (!physics || modal()) return;
+function start(isDemo, allowHighThrottle = false) {
+  if (!physics || modal() || (isDemo && isFree())) return;
   if (phase !== "idle") {
     finish();
     return;
@@ -152,15 +196,26 @@ function start(isDemo) {
     notice = "Radio disconnected. Connect it again.";
     return;
   }
-  if (!isDemo && input && input[2] > 0.03) {
+  if (!isDemo && !allowHighThrottle && input && input[2] > 0.03) {
     setClean(false);
     notice = "Lower the throttle";
     return;
   }
   reset();
   auto = isDemo;
-  session = settings.session(auto);
-  instructor = new FlightGuide(course, session.rates, session.help, hangar.gas);
+  const free = isFree();
+  session = free
+    ? {
+        auto: false,
+        help: [0, 0, 0, 0],
+        strength: 0,
+        rates: activeRates,
+        tilt: settings.tilt,
+        fade: false,
+        mode: "free",
+      }
+    : { ...settings.session(auto), rates: activeRates };
+  instructor = free ? null : new FlightGuide(course, session.rates, session.help, hangar.gas);
   for (const name of document.querySelectorAll("[data-axis]"))
     name.classList.toggle("helped", !auto && session.help[+name.dataset.axis] > 0);
   text("helpLevel", session.mode === "practice" ? "Assist " + Math.round(session.strength * 100) + "%" : "");
@@ -172,14 +227,45 @@ function start(isDemo) {
   last = performance.now();
   if (ctx) ctx.resume();
 }
+function restart() {
+  const keepDemo = auto;
+  const keepView = phase === "flight" ? fpv : !keepDemo;
+  $("summary").close();
+  phase = "idle";
+  start(keepDemo, true);
+  if (phase === "flight") fpv = keepView;
+  else {
+    const warning = notice;
+    reset();
+    notice = warning;
+  }
+}
 function review() {
   const firstReview = phase === "flight";
   phase = "review";
   fpv = false;
   cursor = samples.length;
   if (cursor) f = samples[cursor - 1].f;
+  const free = isFree();
+  const lesson = modes[course];
+  if (free) {
+    const duration = ((samples.length - 1) * DT).toFixed(1);
+    text("result", "FREE FLIGHT   /   " + duration + " S");
+    text("points", lesson.name);
+    text("records", "");
+    text("nextLevel", "");
+    text("again", "Again");
+    $("breakdown").replaceChildren();
+    $("cueMark").hidden = true;
+    focus = -1;
+    $("focus").hidden = true;
+    $("advice").classList.remove("correction");
+    text("advice", notice || "Watch the replay, export CSV, or fly again.");
+    setClean(false);
+    $("summary").showModal();
+    return;
+  }
   const completed = isOrbit() ? coach.laps >= 2 : coach.completed;
-  const lesson = lessons[course];
   const result = isOrbit() ? coach.laps.toFixed(2) + " LAPS" : completed ? "COMPLETE" : "ATTEMPT";
   const mode = auto ? "DEMO" : session.strength ? "ASSIST " + Math.round(session.strength * 100) + "%" : "SOLO";
   text("result", mode + "   /   " + result);
@@ -280,9 +366,15 @@ function flyTick() {
     ];
   }
   const pilot = controls;
+  if (!armed && !auto && pilot[2] > 0.03) {
+    time = 0;
+    notice = "Lower the throttle";
+    return;
+  }
+  if (notice === "Lower the throttle") notice = "";
   // Wait for the flight controller to arm. In manual mode every raw channel
   // passes through unchanged, even if the recommendations are visible.
-  const recommendation = instructor.suggest(f, coach, pilot, DT);
+  const recommendation = instructor ? instructor.suggest(f, coach, pilot, DT) : null;
   if (!armed) controls = zero;
   else if (auto) controls = recommendation;
   else if (session.mode === "practice") controls = mix(pilot, recommendation, session.help);
@@ -294,6 +386,7 @@ function flyTick() {
   armed = true;
   if (!f.acro) return finish("The flight controller left Acro. Check the Betaflight modes or reset its settings.");
   if (isOrbit()) coach.update(metrics(f, session.tilt), DT, controls, recommendation);
+  else if (isFree()) coach.time = time;
   else coach.update(f, controls, DT, recommendation);
   samples.push(record(f, controls, coach, auto ? controls : pilot, recommendation, session.help));
   cursor = samples.length;
@@ -301,6 +394,7 @@ function flyTick() {
   const distance = Math.hypot(x, isOrbit() ? z + 5 : z);
   if (coach.failed) finish(coach.failed);
   else if (f.crashed) finish("Crash. Start again.");
+  else if (isFree()) return;
   else if (time >= 300) finish("Five minutes are up. Watch the replay or start a new attempt.");
   else if (coach.completed || coach.laps >= 2 || (auto && time > 35)) finish();
   else if (distance > 34 || h > 50 || h < -0.5) finish("Out of bounds. Return to the start.");
@@ -327,6 +421,7 @@ function flightStatus() {
   if (phase === "review") return "Review";
   if (phase === "replay") return paused ? "Paused" : "Replay ×0.65";
   if (auto) return "Demo";
+  if (isFree()) return armed ? "Free flight" : "Start";
   if (session?.strength) return "Per axis";
   return armed ? "Flying" : "Start";
 }
@@ -340,7 +435,8 @@ function render() {
   const tilt = session?.tilt ?? settings.tilt;
   const m = metrics(f, tilt);
   const input = sample?.input ?? controls;
-  const showTarget = !!sample && !auto && settings.markers;
+  const free = isFree();
+  const showTarget = !!sample && !auto && !free && settings.markers;
   const showOutput = !!sample && session.mode === "practice";
   function place(dots, channels) {
     const [r, p, t, y] = channels;
@@ -361,18 +457,23 @@ function render() {
     $("legend").hidden = !showTarget && !showOutput;
     $("targetKey").hidden = !showTarget;
     $("outputKey").hidden = !showOutput;
-    $("markers").hidden = auto;
+    $("markers").hidden = auto || free;
   }
   const progress = sample?.progress || 0;
   const loop = course === "powerloop";
-  const heightTarget = sample?.target ?? lessons[course].entry;
+  const heightTarget = sample?.target ?? modes[course].entry;
   text("height", m.h.toFixed(1));
-  text("altGoal", loop && sample?.gates === 1 ? " m" : " / " + heightTarget + " m");
+  text("altGoal", free ? " m" : loop && sample?.gates === 1 ? " m" : " / " + heightTarget + " m");
   if (isOrbit()) {
     text("radius", m.r.toFixed(1));
     text("speed", Math.abs(m.speed) < 0.05 ? "0.0" : m.speed.toFixed(1));
     text("aim", Math.round(m.aim) + "°");
     text("laps", (sample?.laps || 0).toFixed(2));
+  } else if (free) {
+    text("radius", Math.hypot(f.pose[0], f.pose[2]).toFixed(1));
+    text("speed", Math.hypot(m.vx, m.vy, m.vz).toFixed(1));
+    text("aim", (Math.abs(m.vy) < 0.05 ? "0.0" : m.vy.toFixed(1)) + " m/s");
+    text("laps", (Math.max(0, cursor - 1) * DT).toFixed(1) + " s");
   } else {
     text("radius", Math.round((loop ? sample?.pull : sample?.roll) || 0) + "°");
     text("speed", Math.hypot(m.vx, m.vz).toFixed(1));
@@ -385,7 +486,16 @@ function render() {
   text("status", flightStatus());
   text("battery", f.voltage.toFixed(1) + " V");
   text("padLabel", pad.connected ? "USB radio" : "Keyboard");
-  text("padAction", pad.connected ? "Set up" : radioFound ? "Radio found · calibrate" : "Connect a radio");
+  text(
+    "padAction",
+    pad.connected
+      ? pad.calibrated
+        ? "Set up"
+        : "Default · calibrate"
+      : radioFound
+      ? "Radio found · calibrate"
+      : "Connect a radio",
+  );
   $("pad").classList.toggle("connected", pad.connected);
   $("pad").classList.toggle("found", radioFound && !pad.connected);
   $("pace").hidden = replaying;
@@ -404,8 +514,20 @@ function render() {
     text("preflight", warning);
   } else {
     const near = replaying && mistake && cursor - 1 >= focus && cursor - 1 <= Math.max(mistake.peak, focus + 0.65 / DT);
-    $("hint").classList.toggle("correction", !!near);
-    text("hint", guides ? (near ? mistake.title : sample?.hint || "Spinning up the motors…") : "");
+    const waitingThrottle = phase === "flight" && !armed && notice === "Lower the throttle";
+    $("hint").classList.toggle("correction", !!near || waitingThrottle);
+    text(
+      "hint",
+      waitingThrottle
+        ? notice
+        : guides
+        ? near
+          ? mistake.title
+          : sample
+          ? sample.hint || (free ? "" : "Spinning up the motors…")
+          : "Spinning up the motors…"
+        : "",
+    );
   }
   draw(f, fpv, idle || guides, tilt, samples, cursor, course);
 }
@@ -462,7 +584,9 @@ function dismissable(dialog) {
       e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
     );
   };
-  const edited = () => (dialog.dataset.edited = "");
+  const edited = (e) => {
+    if (e.target.id !== "tilt") dialog.dataset.edited = "";
+  };
   dialog.addEventListener("input", edited);
   dialog.addEventListener("change", edited);
   dialog.addEventListener("submit", () => delete dialog.dataset.edited);
@@ -491,7 +615,8 @@ function bind() {
   $("guides").onclick = () => {
     guides = !guides;
   };
-  $("menu").onclick = $("reset").onclick = reset;
+  $("menu").onclick = reset;
+  $("reset").onclick = restart;
   $("again").onclick = () => {
     $("summary").close();
     phase = "idle";
@@ -563,7 +688,6 @@ function bind() {
     KeyC: "view",
     KeyU: "hud",
     KeyR: "reset",
-    KeyM: "reset",
     KeyT: "markers",
   };
   window.addEventListener("keydown", (event) => {
@@ -572,12 +696,13 @@ function bind() {
     if ($("summary").open && !event.repeat) {
       if (code === "KeyP") $("replay").click();
       if (code === "KeyB" && focus >= 0) $("focus").click();
-      if (code === "KeyR" || code === "KeyM") reset();
+      if (code === "KeyR") restart();
+      if (code === "KeyM") reset();
       return;
     }
     if (modal()) return;
     if (phase === "idle") {
-      if (/^Digit[1-4]$/.test(code)) {
+      if (/^Digit[1-5]$/.test(code)) {
         if (!event.repeat) choose(ids[Number(code.at(-1)) - 1]);
         return;
       }
@@ -586,6 +711,10 @@ function bind() {
       if (event.target.matches('input[type="checkbox"]') && code === "Space") return;
     }
     if (code === "Escape") setClean(false);
+    if (phase !== "idle" && code === "KeyM" && !event.repeat) {
+      reset();
+      return;
+    }
     if (phase === "replay" && code === "KeyB" && focus >= 0 && !event.repeat) {
       $("focus").click();
       return;

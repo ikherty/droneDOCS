@@ -15,6 +15,10 @@ const steps = [
 const labels = ["Roll", "Pitch", "Throttle", "Yaw"];
 const key = (p) => "orbit-pad-v2:" + p.id + ":" + p.axes.length;
 
+export function defaultProfile() {
+  // Standard Mode 2 AETR channel order and full [-1, 1] axis range.
+  return [0, 1, 2, 3].map((index) => ({ index, center: 0, low: -1, high: 1 }));
+}
 export function validProfile(profile, raw) {
   return (
     Array.isArray(profile) &&
@@ -51,6 +55,7 @@ export function radio(browser = window) {
   let active,
     device,
     profile = [],
+    calibrated = false,
     draft = null,
     signature = "",
     rows = [];
@@ -65,15 +70,23 @@ export function radio(browser = window) {
     }
     return [];
   }
+  function resolveProfile(p) {
+    if (!p) return { axes: [], calibrated: false };
+    const axes = saved(p);
+    if (axes.length === 4) return { axes, calibrated: true };
+    const defaults = defaultProfile();
+    if (validProfile(defaults, p.axes)) return { axes: defaults, calibrated: false };
+    return { axes: [], calibrated: false };
+  }
   function choose(p) {
     device = p;
     draft = null;
-    profile = p ? saved(p) : [];
+    ({ axes: profile, calibrated } = resolveProfile(p));
     $("warning").textContent = "";
   }
-  function use(p, axes) {
+  function use(p, axes, isCalibrated = false) {
     declined.delete(p.id);
-    active = { index: p.index, id: p.id, count: p.axes.length, axes };
+    active = { index: p.index, id: p.id, count: p.axes.length, axes, calibrated: isCalibrated };
   }
   function update() {
     if (!$("radio").open) return;
@@ -112,7 +125,7 @@ export function radio(browser = window) {
       out.textContent = raw[i].toFixed(2);
     });
     $("calibrate").disabled = raw.length < 4;
-    $("calibrate").textContent = draft ? "Accept · Enter" : profile.length === 4 ? "Calibrate again" : "Calibrate";
+    $("calibrate").textContent = draft ? "Accept · Enter" : calibrated ? "Calibrate again" : "Calibrate";
     $("use").disabled = !!draft || profile.length !== 4 || active?.index === pad?.index;
     $("prompt").textContent = !pad
       ? "Waiting for input…"
@@ -121,9 +134,13 @@ export function radio(browser = window) {
       : draft
       ? draft.step + 1 + "/9 · " + steps[draft.step] + " — hold it and press Enter"
       : active?.index === pad.index
-      ? "Radio ready. Close this window and fly."
-      : profile.length === 4
+      ? active.calibrated
+        ? "Radio ready. Close this window and fly."
+        : "Using default AETR mapping. Close this window and fly, or calibrate if needed."
+      : calibrated
       ? "Calibrated before. Press Use this radio."
+      : profile.length === 4
+      ? "Default AETR mapping ready. Press Use this radio, or Calibrate if axes differ."
       : "Press Calibrate and follow the steps, one stick at a time.";
   }
   $("calibrate").onclick = () => {
@@ -170,6 +187,7 @@ export function radio(browser = window) {
     }
     if (++draft.step === steps.length) {
       profile = axes;
+      calibrated = true;
       draft = null;
       try {
         browser.localStorage.setItem(key(device), JSON.stringify(profile));
@@ -177,7 +195,7 @@ export function radio(browser = window) {
         $("warning").textContent = "Profile saved for this session only.";
       }
       // Calibrated: fly with it right away.
-      use(device, profile);
+      use(device, profile, true);
       update();
       return;
     }
@@ -185,7 +203,7 @@ export function radio(browser = window) {
   };
   $("use").onclick = () => {
     if (device && profile.length === 4) {
-      use(device, profile);
+      use(device, profile, calibrated);
       $("radio").close();
     }
   };
@@ -204,8 +222,8 @@ export function radio(browser = window) {
   };
   return {
     update,
-    // Plug and play: a radio calibrated before is used as soon as it shows
-    // up. Returns "connected", "found" for one that needs calibrating, or "".
+    // Plug and play: use a saved calibration when present, otherwise fall back
+    // to the default AETR mapping and full range until the pilot calibrates.
     scan() {
       if (active) return "";
       let pads = [];
@@ -216,9 +234,9 @@ export function radio(browser = window) {
       }
       for (const p of pads) {
         if (declined.has(p.id)) continue;
-        const axes = saved(p);
+        const { axes, calibrated: isCalibrated } = resolveProfile(p);
         if (axes.length === 4) {
-          use(p, axes);
+          use(p, axes, isCalibrated);
           return "connected";
         }
       }
@@ -226,6 +244,9 @@ export function radio(browser = window) {
     },
     get connected() {
       return !!active;
+    },
+    get calibrated() {
+      return !!active?.calibrated;
     },
     read() {
       if (!active) return null;

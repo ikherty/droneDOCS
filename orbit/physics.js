@@ -105,15 +105,17 @@ export async function createPhysics({ preset: quadName = defaultQuad, json = nul
     cli,
     importDiff,
     reset(course = "orbit", profile = preset()) {
-      if (!validRates(profile)) throw Error("Check the rate values");
+      if (profile !== null && !validRates(profile)) throw Error("Check the rate values");
       disarm();
-      const key = [profile.type, ...profile.axes.flat()].join(",");
-      if (key !== activeRates) {
-        if (!wasm._setRates(profile.type, ...profile.axes.flat())) {
-          activeRates = null;
-          throw Error("Betaflight rejected the rate profile");
+      if (profile !== null) {
+        const key = [profile.type, ...profile.axes.flat()].join(",");
+        if (key !== activeRates) {
+          if (!wasm._setRates(profile.type, ...profile.axes.flat())) {
+            activeRates = null;
+            throw Error("Betaflight rejected the rate profile");
+          }
+          activeRates = key;
         }
-        activeRates = key;
       }
       if (field !== course) {
         loadField(wasm, course);
