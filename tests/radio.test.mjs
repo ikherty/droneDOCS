@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from "node:test";
 import assert from "node:assert/strict";
-import { radio } from "../docs/public/orbit/radio.js";
+import { defaultProfile, radio } from "../docs/public/orbit/radio.js";
 
 // Exercise the dialog through its buttons with a saved browser profile and
 // an inverted throttle axis. No real device, browser storage or timers.
@@ -53,7 +53,9 @@ test("USB calibration learns all four axes, survives a reload and rejects a repl
   const storage = new Map();
   const gp = { index: 1, id: "USB Joystick", connected: true, axes: [0.86, -0.02, 0.04, 0.12, -0.07, 0] };
   const { pad, ui } = openRadio(gp, storage);
-  assert.ok(ui.use.disabled);
+  assert.equal(ui.use.disabled, false);
+  assert.match(ui.prompt.textContent, /default AETR/i);
+  assert.equal(ui.calibrate.textContent, "Calibrate");
   const accept = (patch) => {
     Object.assign(gp.axes, patch);
     ui.calibrate.onclick();
@@ -84,18 +86,34 @@ test("USB calibration learns all four axes, survives a reload and rejects a repl
   gp.id = "Other USB device";
   assert.equal(restored.pad.read(), null);
   assert.equal(restored.pad.connected, false);
-  assert.ok(openRadio(gp, storage).ui.use.disabled);
+  assert.equal(openRadio(gp, storage).ui.use.disabled, false);
+  assert.equal(openRadio({ ...gp, axes: [0, 0, 0] }, storage).ui.use.disabled, true);
   gp.id = "USB Joystick";
   gp.connected = false;
   assert.equal(pad.read(), null);
   assert.equal(pad.connected, false);
 });
 
-test("a radio calibrated before is picked up on its own until the pilot switches to the keyboard", () => {
+test("a radio uses default AETR mapping automatically until calibrated or switched to keyboard", () => {
   const storage = new Map();
-  const gp = { index: 1, id: "USB Joystick", connected: true, axes: [0, 0, -1, 0] };
+  const gp = { index: 1, id: "USB Joystick", connected: true, axes: [0.5, -0.5, 0, 1] };
+  assert.deepEqual(defaultProfile(), [
+    { index: 0, center: 0, low: -1, high: 1 },
+    { index: 1, center: 0, low: -1, high: 1 },
+    { index: 2, center: 0, low: -1, high: 1 },
+    { index: 3, center: 0, low: -1, high: 1 },
+  ]);
   const fresh = openRadio(gp, storage);
-  assert.equal(fresh.pad.scan(), "found");
+  assert.equal(fresh.pad.scan(), "connected");
+  assert.ok(fresh.pad.connected);
+  assert.equal(fresh.pad.calibrated, false);
+  assert.equal(fresh.pad.scan(), "");
+  const [roll, pitch, throttle, yaw] = fresh.pad.read();
+  assert.ok(roll > 0.49 && roll < 0.5 && pitch < -0.49 && pitch > -0.5 && throttle === 0.5 && yaw === 1);
+  assert.equal(storage.size, 0);
+
+  fresh.ui.keyboard.onclick();
+  assert.equal(fresh.pad.scan(), "");
   assert.equal(fresh.pad.connected, false);
 
   const axes = (index, low, high) => ({ index, low, high, center: (low + high) / 2 });
@@ -106,6 +124,7 @@ test("a radio calibrated before is picked up on its own until the pilot switches
   const known = openRadio(gp, storage);
   assert.equal(known.pad.scan(), "connected");
   assert.ok(known.pad.connected);
+  assert.ok(known.pad.calibrated);
   assert.equal(known.pad.scan(), "");
 
   known.ui.keyboard.onclick();
@@ -115,4 +134,9 @@ test("a radio calibrated before is picked up on its own until the pilot switches
   known.pad.update();
   known.ui.use.onclick();
   assert.ok(known.pad.connected);
+  assert.ok(known.pad.calibrated);
+
+  const shortPad = openRadio({ index: 2, id: "Mini Pad", connected: true, axes: [0, 0, 0] }, storage);
+  assert.equal(shortPad.pad.scan(), "");
+  assert.equal(shortPad.pad.connected, false);
 });

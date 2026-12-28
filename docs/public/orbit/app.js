@@ -385,7 +385,16 @@ function render() {
   text("status", flightStatus());
   text("battery", f.voltage.toFixed(1) + " V");
   text("padLabel", pad.connected ? "USB radio" : "Keyboard");
-  text("padAction", pad.connected ? "Set up" : radioFound ? "Radio found · calibrate" : "Connect a radio");
+  text(
+    "padAction",
+    pad.connected
+      ? pad.calibrated
+        ? "Set up"
+        : "Default · calibrate"
+      : radioFound
+      ? "Radio found · calibrate"
+      : "Connect a radio",
+  );
   $("pad").classList.toggle("connected", pad.connected);
   $("pad").classList.toggle("found", radioFound && !pad.connected);
   $("pace").hidden = replaying;
